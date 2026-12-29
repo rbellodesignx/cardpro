@@ -1460,3 +1460,61 @@ body {
   justify-content: center;
   font-size: 10px;
 }
+
+/* === Barra inferior en vistas Demo === */
+.demo-bar {
+  width: 100%;
+  max-width: 390px;
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  z-index: 2;
+}
+
+.demo-bar__home,
+.demo-bar__quote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.demo-bar__home {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  backdrop-filter: blur(12px);
+}
+
+.tpl-minimal-light .demo-bar__home,
+.tpl-monochrome-ink .demo-bar__home,
+.mode-light .demo-bar__home {
+  background: rgba(255, 255, 255, 0.9);
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.14);
+}
+
+.demo-bar__quote {
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  color: #fff;
+  box-shadow: 0 8px 22px -6px rgba(37, 211, 102, 0.5);
+}
+
+.demo-bar__home:hover,
+.demo-bar__quote:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+@media (min-width: 768px) {
+  .demo-bar {
+    max-width: 400px;
+  }
+}

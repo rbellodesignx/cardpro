@@ -5,9 +5,10 @@ import type { CardRecord } from '../lib/cards';
 interface Props {
   card: CardRecord;
   publicUrl: string;
+  demoWhatsappHref?: string;
 }
 
-const { card, publicUrl } = Astro.props;
+const { card, publicUrl, demoWhatsappHref } = Astro.props;
 
 const firstInitial = card.initials.slice(0, 1);
 const restInitials = card.initials.slice(1);
@@ -186,6 +187,24 @@ const vcardPayload = JSON.stringify({
         <a class="brand" href="/">{card.brandName}</a>
       </footer>
     </article>
+
+    {demoWhatsappHref && (
+      <div class="demo-bar" aria-label="Acciones de demostración">
+        <a class="demo-bar__home" href="/">
+          <i class="fas fa-arrow-left"></i>
+          <span>Volver al home</span>
+        </a>
+        <a
+          class="demo-bar__quote"
+          href={demoWhatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <i class="fab fa-whatsapp"></i>
+          <span>Cotizar tarjeta personalizada</span>
+        </a>
+      </div>
+    )}
   </main>
 
   <dialog class="qr-dialog" id="qr-dialog">

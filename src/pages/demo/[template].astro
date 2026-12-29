@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BusinessCard from '../../components/BusinessCard.astro';
-import { TEMPLATES, type CardRecord, type CardTemplate } from '../../lib/cards';
+import { getDb, TEMPLATES, type CardRecord, type CardTemplate } from '../../lib/cards';
+import { buildWhatsappHref, getSiteSettings } from '../../lib/settings';
 import '../../styles/card.css';
 
 const { template } = Astro.params;
@@ -10,6 +11,13 @@ const tpl = TEMPLATES.find((t) => t.id === template);
 if (!tpl) {
   return Astro.redirect('/');
 }
+
+const db = getDb(Astro.locals);
+const settings = await getSiteSettings(db);
+const demoWhatsappHref = buildWhatsappHref(
+  settings.whatsappNumber,
+  `Hola, quiero cotizar una tarjeta personalizada (modelo ${tpl.name})`
+);
 
 const demoCard: CardRecord = {
   id: 0,
@@ -79,5 +87,5 @@ const publicUrl = new URL(`/demo/${tpl.id}`, Astro.site ?? Astro.url).toString()
   url={publicUrl}
   theme={demoCard.theme}
 >
-  <BusinessCard card={demoCard} publicUrl={publicUrl} />
+  <BusinessCard card={demoCard} publicUrl={publicUrl} demoWhatsappHref={demoWhatsappHref} />
 </BaseLayout>
