@@ -1,0 +1,277 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import QRCode from 'qrcode';
+
+interface Props {
+  card: CollectionEntry<'cards'>;
+  publicUrl: string;
+}
+
+const { card, publicUrl } = Astro.props;
+const { data } = card;
+
+const initials =
+  data.initials ??
+  `${data.firstName.charAt(0)}${data.lastName.charAt(0)}`.toUpperCase();
+
+const firstInitial = initials.slice(0, 1);
+const restInitials = initials.slice(1);
+
+const roleLine = data.company ? `${data.role} · ${data.company}` : data.role;
+
+const contactIcons: Record<string, string> = {
+  phone: 'fas fa-phone',
+  whatsapp: 'fab fa-whatsapp',
+  email: 'fas fa-envelope',
+  location: 'fas fa-location-dot',
+  website: 'fas fa-globe',
+};
+
+const socialIcons: Record<string, string> = {
+  instagram: 'fab fa-instagram',
+  linkedin: 'fab fa-linkedin-in',
+  github: 'fab fa-github',
+  behance: 'fab fa-behance',
+  dribbble: 'fab fa-dribbble',
+  x: 'fab fa-x-twitter',
+  youtube: 'fab fa-youtube',
+  tiktok: 'fab fa-tiktok',
+  web: 'fas fa-globe',
+};
+
+const qrSvg = await QRCode.toString(publicUrl, {
+  type: 'svg',
+  margin: 1,
+  color: {
+    dark: '#0a0a0f',
+    light: '#ffffff',
+  },
+});
+
+const vcardPayload = JSON.stringify({
+  firstName: data.firstName,
+  lastName: data.lastName,
+  fullName: `${data.firstName} ${data.lastName}`,
+  organization: data.vcard?.organization ?? data.company ?? '',
+  title: data.vcard?.title ?? data.role,
+  phone: data.vcard?.phone ?? '',
+  email: data.vcard?.email ?? '',
+  website: data.vcard?.website ?? publicUrl,
+  address: data.vcard?.address ?? '',
+});
+---
+
+<div class="stage"></div>
+<div class="blobs">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+<div class="grain"></div>
+
+<main class="wrapper">
+  <article class="card" aria-label={`Tarjeta de ${data.firstName} ${data.lastName}`}>
+    <div class="avatar-wrap">
+      <div class="avatar">
+        <div class="ring"></div>
+        <div class="avatar-inner">
+          {data.avatarUrl ? (
+            <img src={data.avatarUrl} alt={`${data.firstName} ${data.lastName}`} />
+          ) : (
+            <>
+              {firstInitial}
+              <span class="avatar-second">{restInitials}</span>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <div class="name-block">
+      <h1 class="name">
+        {data.firstName}<span class="italic">{data.lastName}</span>
+      </h1>
+      <p class="role">{roleLine}</p>
+    </div>
+
+    <p class="bio">{data.bio}</p>
+
+    {data.tags.length > 0 && (
+      <div class="tags">
+        {data.tags.map((tag) => (
+          <span class="tag">{tag}</span>
+        ))}
+      </div>
+    )}
+
+    <div class="quick-actions">
+      <button
+        type="button"
+        class="btn-primary"
+        id="save-vcard-btn"
+        data-vcard={vcardPayload}
+        data-slug={card.id}
+      >
+        <i class="fas fa-address-card"></i>
+        <span>Guardar contacto</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-qr"
+        id="open-qr-btn"
+        aria-label="Mostrar código QR"
+        title="Ver código QR"
+      >
+        <i class="fas fa-qrcode"></i>
+      </button>
+    </div>
+
+    <div class="divider">
+      <div class="line"></div>
+      <div class="dot"></div>
+      <div class="line"></div>
+    </div>
+
+    <div class="contacts">
+      {data.contacts.map((item) => {
+        const isCopy = item.action === 'copy' || !item.href;
+        return (
+          <a
+            class="contact-btn"
+            href={isCopy ? '#' : item.href}
+            target={isCopy ? undefined : '_blank'}
+            rel={isCopy ? undefined : 'noopener noreferrer'}
+            data-action={isCopy ? 'copy' : 'link'}
+            data-value={item.value}
+          >
+            <div class="contact-icon">
+              <i class={contactIcons[item.type] ?? 'fas fa-link'}></i>
+            </div>
+            <div class="contact-text">
+              <span class="contact-label">{item.label}</span>
+              <span class="contact-value">{item.value}</span>
+            </div>
+            <i class={`contact-arrow fas ${isCopy ? 'fa-copy' : 'fa-arrow-right'}`}></i>
+          </a>
+        );
+      })}
+    </div>
+
+    {data.socials.length > 0 && (
+      <div class="socials">
+        {data.socials.map((s) => (
+          <a
+            class="social-btn"
+            href={s.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={s.label ?? s.platform}
+            title={s.label ?? s.platform}
+          >
+            <i class={socialIcons[s.platform] ?? 'fas fa-link'}></i>
+          </a>
+        ))}
+      </div>
+    )}
+
+    <footer class="footer">
+      <span>© {data.brand.year}</span>
+      <a class="brand" href="/">{data.brand.name}</a>
+    </footer>
+  </article>
+</main>
+
+<dialog class="qr-dialog" id="qr-dialog">
+  <h2>{data.firstName} {data.lastName}</h2>
+  <p>Escanea para abrir esta tarjeta</p>
+  <div class="qr-box" set:html={qrSvg} />
+  <button type="button" class="qr-close" id="close-qr-btn">Cerrar</button>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <i class="fas fa-check-circle"></i>
+  <span id="toast-msg">Copiado al portapapeles</span>
+</div>
+
+<script>
+  const toast = document.getElementById('toast');
+  const toastMsg = document.getElementById('toast-msg');
+  let toastTimer: number | undefined;
+
+  function showToast(msg: string) {
+    if (!toast || !toastMsg) return;
+    toastMsg.textContent = msg;
+    toast.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('.contact-btn[data-action="copy"]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const value = btn.dataset.value ?? '';
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        showToast(`Copiado: ${value}`);
+      } catch {
+        showToast('No se pudo copiar');
+      }
+    });
+  });
+
+  const saveBtn = document.getElementById('save-vcard-btn') as HTMLButtonElement | null;
+  saveBtn?.addEventListener('click', () => {
+    const raw = saveBtn.dataset.vcard;
+    const slug = saveBtn.dataset.slug || 'contacto';
+    if (!raw) return;
+
+    const v = JSON.parse(raw) as {
+      firstName: string;
+      lastName: string;
+      fullName: string;
+      organization: string;
+      title: string;
+      phone: string;
+      email: string;
+      website: string;
+      address: string;
+    };
+
+    const lines = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `N:${v.lastName};${v.firstName};;;`,
+      `FN:${v.fullName}`,
+      v.organization ? `ORG:${v.organization}` : '',
+      v.title ? `TITLE:${v.title}` : '',
+      v.phone ? `TEL;TYPE=CELL:${v.phone}` : '',
+      v.email ? `EMAIL:${v.email}` : '',
+      v.website ? `URL:${v.website}` : '',
+      v.address ? `ADR;TYPE=WORK:;;${v.address};;;;` : '',
+      'END:VCARD',
+    ].filter(Boolean);
+
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}.vcf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Contacto descargado (.vcf)');
+  });
+
+  const qrDialog = document.getElementById('qr-dialog') as HTMLDialogElement | null;
+  const openQrBtn = document.getElementById('open-qr-btn');
+  const closeQrBtn = document.getElementById('close-qr-btn');
+
+  openQrBtn?.addEventListener('click', () => qrDialog?.showModal());
+  closeQrBtn?.addEventListener('click', () => qrDialog?.close());
+  qrDialog?.addEventListener('click', (e) => {
+    if (e.target === qrDialog) qrDialog.close();
+  });
+</script>

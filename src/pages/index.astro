@@ -1,0 +1,68 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/card.css';
+
+const cards = await getCollection('cards');
+---
+
+<BaseLayout
+  title="CardPro.cl · Tarjetas de Presentación Digitales"
+  description="Plataforma de tarjetas de presentación digitales para profesionales y empresas."
+>
+  <div class="stage"></div>
+  <div class="blobs">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+  <div class="grain"></div>
+
+  <main class="wrapper">
+    <section class="card" aria-label="Directorio de tarjetas">
+      <div class="name-block">
+        <h1 class="name">Card<span class="italic">Pro</span></h1>
+        <p class="role">Plataforma de Tarjetas Digitales</p>
+      </div>
+
+      <p class="bio">
+        Cada archivo en <code>src/content/cards/*.json</code> genera automáticamente una URL limpia y lista para compartir.
+      </p>
+
+      <div class="divider">
+        <div class="line"></div>
+        <div class="dot"></div>
+        <div class="line"></div>
+      </div>
+
+      <div class="contacts">
+        {cards.map((card) => {
+          const { data } = card;
+          const initials =
+            data.initials ??
+            `${data.firstName.charAt(0)}${data.lastName.charAt(0)}`.toUpperCase();
+
+          return (
+            <a class="contact-btn" href={`/${card.id}`}>
+              <div class="contact-icon" style={`color: ${data.theme.accent2};`}>
+                <strong>{initials}</strong>
+              </div>
+              <div class="contact-text">
+                <span class="contact-label">/{card.id}</span>
+                <span class="contact-value">
+                  {data.firstName} {data.lastName} · {data.role}
+                </span>
+              </div>
+              <i class="contact-arrow fas fa-arrow-right"></i>
+            </a>
+          );
+        })}
+      </div>
+
+      <footer class="footer">
+        <span>© 2026</span>
+        <span class="brand">CardPro.cl</span>
+      </footer>
+    </section>
+  </main>
+</BaseLayout>

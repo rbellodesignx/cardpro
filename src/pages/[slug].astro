@@ -1,0 +1,33 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BusinessCard from '../components/BusinessCard.astro';
+import '../styles/card.css';
+
+export async function getStaticPaths() {
+  const cards = await getCollection('cards');
+  return cards.map((card) => ({
+    params: { slug: card.id },
+    props: { card },
+  }));
+}
+
+interface Props {
+  card: CollectionEntry<'cards'>;
+}
+
+const { card } = Astro.props;
+const { data } = card;
+const fullName = `${data.firstName} ${data.lastName}`;
+const roleSummary = data.company ? `${data.role} en ${data.company}` : data.role;
+const publicUrl = new URL(`/${card.id}`, Astro.site ?? Astro.url).toString();
+---
+
+<BaseLayout
+  title={`${fullName} · ${data.brand.name}`}
+  description={`${roleSummary} — ${data.bio}`}
+  url={publicUrl}
+  theme={data.theme}
+>
+  <BusinessCard card={card} publicUrl={publicUrl} />
+</BaseLayout>
