@@ -6,11 +6,15 @@ import { buildWhatsappHref, getSiteSettings } from '../../lib/settings';
 import '../../styles/card.css';
 
 const { template } = Astro.params;
-const tpl = TEMPLATES.find((t) => t.id === template);
+const idx = TEMPLATES.findIndex((t) => t.id === template);
+const tpl = idx >= 0 ? TEMPLATES[idx] : undefined;
 
 if (!tpl) {
   return Astro.redirect('/');
 }
+
+const prevTpl = TEMPLATES[(idx - 1 + TEMPLATES.length) % TEMPLATES.length];
+const nextTpl = TEMPLATES[(idx + 1) % TEMPLATES.length];
 
 const db = getDb(Astro.locals);
 const settings = await getSiteSettings(db);
@@ -18,6 +22,13 @@ const demoWhatsappHref = buildWhatsappHref(
   settings.whatsappNumber,
   `Hola, quiero cotizar una tarjeta personalizada (modelo ${tpl.name})`
 );
+
+const demoNav = {
+  prevHref: `/demo/${prevTpl.id}`,
+  nextHref: `/demo/${nextTpl.id}`,
+  currentLabel: `${tpl.name} (${idx + 1}/${TEMPLATES.length})`,
+  whatsappHref: demoWhatsappHref,
+};
 
 const demoCard: CardRecord = {
   id: 0,
@@ -87,5 +98,5 @@ const publicUrl = new URL(`/demo/${tpl.id}`, Astro.site ?? Astro.url).toString()
   url={publicUrl}
   theme={demoCard.theme}
 >
-  <BusinessCard card={demoCard} publicUrl={publicUrl} demoWhatsappHref={demoWhatsappHref} />
+  <BusinessCard card={demoCard} publicUrl={publicUrl} demoNav={demoNav} />
 </BaseLayout>

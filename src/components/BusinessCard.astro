@@ -2,13 +2,20 @@
 import QRCode from 'qrcode';
 import type { CardRecord } from '../lib/cards';
 
+interface DemoNav {
+  prevHref: string;
+  nextHref: string;
+  currentLabel: string;
+  whatsappHref: string;
+}
+
 interface Props {
   card: CardRecord;
   publicUrl: string;
-  demoWhatsappHref?: string;
+  demoNav?: DemoNav;
 }
 
-const { card, publicUrl, demoWhatsappHref } = Astro.props;
+const { card, publicUrl, demoNav } = Astro.props;
 
 const firstInitial = card.initials.slice(0, 1);
 const restInitials = card.initials.slice(1);
@@ -188,22 +195,39 @@ const vcardPayload = JSON.stringify({
       </footer>
     </article>
 
-    {demoWhatsappHref && (
-      <div class="demo-bar" aria-label="Acciones de demostración">
-        <a class="demo-bar__home" href="/">
-          <i class="fas fa-arrow-left"></i>
-          <span>Volver al home</span>
-        </a>
-        <a
-          class="demo-bar__quote"
-          href={demoWhatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
+    {demoNav && (
+      <>
+        <div class="demo-bar" aria-label="Acciones de demostración">
+          <a class="demo-bar__home" href="/">
+            <i class="fas fa-arrow-left"></i>
+            <span>Volver al home</span>
+          </a>
+          <a
+            class="demo-bar__quote"
+            href={demoNav.whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="fab fa-whatsapp"></i>
+            <span>Cotizar tarjeta personalizada</span>
+          </a>
+        </div>
+
+        <nav
+          class="demo-switcher"
+          aria-label="Cambiar de modelo"
+          data-prev={demoNav.prevHref}
+          data-next={demoNav.nextHref}
         >
-          <i class="fab fa-whatsapp"></i>
-          <span>Cotizar tarjeta personalizada</span>
-        </a>
-      </div>
+          <a class="demo-switcher__btn" href={demoNav.prevHref} aria-label="Modelo anterior">
+            <i class="fas fa-chevron-left"></i>
+          </a>
+          <span class="demo-switcher__label">{demoNav.currentLabel} · Desliza</span>
+          <a class="demo-switcher__btn" href={demoNav.nextHref} aria-label="Modelo siguiente">
+            <i class="fas fa-chevron-right"></i>
+          </a>
+        </nav>
+      </>
     )}
   </main>
 
@@ -315,4 +339,31 @@ const vcardPayload = JSON.stringify({
     cardRoot.classList.remove('mode-light', 'mode-dark');
     cardRoot.classList.add(currentlyLight ? 'mode-dark' : 'mode-light');
   });
+
+  const demoSwitcher = document.querySelector<HTMLElement>('.demo-switcher');
+  if (demoSwitcher && cardRoot) {
+    let startX = 0;
+    let startY = 0;
+
+    cardRoot.addEventListener(
+      'touchstart',
+      (e) => {
+        startX = e.touches[0]?.clientX ?? 0;
+        startY = e.touches[0]?.clientY ?? 0;
+      },
+      { passive: true }
+    );
+
+    cardRoot.addEventListener('touchend', (e) => {
+      const endX = e.changedTouches[0]?.clientX ?? 0;
+      const endY = e.changedTouches[0]?.clientY ?? 0;
+      const dx = endX - startX;
+      const dy = endY - startY;
+
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        const targetHref = dx < 0 ? demoSwitcher.dataset.next : demoSwitcher.dataset.prev;
+        if (targetHref) window.location.href = targetHref;
+      }
+    });
+  }
 </script>
