@@ -88,6 +88,15 @@ export function parseCardForm(form: FormData): CardInput {
   const vcardOrg = capitalizeWords(str(form, 'vcard_org')) || company || undefined;
   const vcardTitle = capitalizeWords(str(form, 'vcard_title')) || role || undefined;
 
+  const bankHolder = capitalizeWords(str(form, 'bank_holder'));
+  const bankRut = str(form, 'bank_rut').toUpperCase();
+  const bankName = capitalizeWords(str(form, 'bank_name'));
+  const bankType = capitalizeWords(str(form, 'bank_type'));
+  const bankNumber = str(form, 'bank_number');
+  const bankEmail = str(form, 'bank_email');
+
+  const hasBank = Boolean(bankHolder || bankRut || bankName || bankType || bankNumber || bankEmail);
+
   return {
     slug: str(form, 'slug'),
     template,
@@ -113,6 +122,16 @@ export function parseCardForm(form: FormData): CardInput {
       title: vcardTitle,
       website: str(form, 'vcard_website') || undefined,
       address: capitalizeSentence(str(form, 'vcard_address')) || undefined,
+      bank: hasBank
+        ? {
+            holderName: bankHolder || undefined,
+            rut: bankRut || undefined,
+            bankName: bankName || undefined,
+            accountType: bankType || undefined,
+            accountNumber: bankNumber || undefined,
+            email: bankEmail || undefined,
+          }
+        : undefined,
     },
     brandName: str(form, 'brandName', 'CardPro.cl'),
     brandYear: Number(str(form, 'brandYear', '2027')) || 2027,

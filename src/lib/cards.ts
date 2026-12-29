@@ -114,6 +114,15 @@ export interface CardTheme {
   accent3: string;
 }
 
+export interface CardBank {
+  holderName?: string;
+  rut?: string;
+  bankName?: string;
+  accountType?: string;
+  accountNumber?: string;
+  email?: string;
+}
+
 export interface CardVCard {
   phone?: string;
   email?: string;
@@ -121,6 +130,7 @@ export interface CardVCard {
   title?: string;
   website?: string;
   address?: string;
+  bank?: CardBank;
 }
 
 export interface CardRecord {
