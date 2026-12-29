@@ -50,18 +50,6 @@ const qrSvg = await QRCode.toString(publicUrl, {
     light: '#ffffff',
   },
 });
-
-const vcardPayload = JSON.stringify({
-  firstName: card.firstName,
-  lastName: card.lastName,
-  fullName: `${card.firstName} ${card.lastName}`,
-  organization: card.vcard.organization || card.company || '',
-  title: card.vcard.title || card.role,
-  phone: card.vcard.phone || '',
-  email: card.vcard.email || '',
-  website: card.vcard.website || publicUrl,
-  address: card.vcard.address || '',
-});
 ---
 
 <div class={`tpl-${card.template}`} id="card-root">
@@ -119,16 +107,15 @@ const vcardPayload = JSON.stringify({
       )}
 
       <div class="quick-actions">
-        <button
-          type="button"
+        <a
           class="btn-primary"
           id="save-vcard-btn"
-          data-vcard={vcardPayload}
-          data-slug={card.slug}
+          href={`/vcard/${card.slug}`}
+          style="text-decoration: none;"
         >
           <i class="fas fa-address-card"></i>
           <span>Guardar contacto</span>
-        </button>
+        </a>
 
         <button
           type="button"
@@ -271,48 +258,9 @@ const vcardPayload = JSON.stringify({
     });
   });
 
-  const saveBtn = document.getElementById('save-vcard-btn') as HTMLButtonElement | null;
+  const saveBtn = document.getElementById('save-vcard-btn');
   saveBtn?.addEventListener('click', () => {
-    const raw = saveBtn.dataset.vcard;
-    const slug = saveBtn.dataset.slug || 'contacto';
-    if (!raw) return;
-
-    const v = JSON.parse(raw) as {
-      firstName: string;
-      lastName: string;
-      fullName: string;
-      organization: string;
-      title: string;
-      phone: string;
-      email: string;
-      website: string;
-      address: string;
-    };
-
-    const lines = [
-      'BEGIN:VCARD',
-      'VERSION:3.0',
-      `N:${v.lastName};${v.firstName};;;`,
-      `FN:${v.fullName}`,
-      v.organization ? `ORG:${v.organization}` : '',
-      v.title ? `TITLE:${v.title}` : '',
-      v.phone ? `TEL;TYPE=CELL:${v.phone}` : '',
-      v.email ? `EMAIL:${v.email}` : '',
-      v.website ? `URL:${v.website}` : '',
-      v.address ? `ADR;TYPE=WORK:;;${v.address};;;;` : '',
-      'END:VCARD',
-    ].filter(Boolean);
-
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/vcard;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug}.vcf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast('Contacto descargado (.vcf)');
+    showToast('Abriendo contacto (.vcf)...');
   });
 
   const qrDialog = document.getElementById('qr-dialog') as HTMLDialogElement | null;
