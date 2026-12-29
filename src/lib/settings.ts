@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   featuresTitle: '¿Por qué elegir una Tarjeta Digital?',
   features: DEFAULT_FEATURES,
   ctaLabel: 'Cotizar mi tarjeta profesional',
-  whatsappNumber: '+56 9 8765 4321',
+  whatsappNumber: '+56985460637',
   whatsappMessage: 'Hola, quiero cotizar mi tarjeta digital CardPro',
 };
 
@@ -54,9 +54,9 @@ async function ensureSettingsSchema(db: D1Database): Promise<void> {
             id INTEGER PRIMARY KEY CHECK (id = 1),
             features_title TEXT NOT NULL DEFAULT '¿Por qué elegir una Tarjeta Digital?',
             features_json TEXT NOT NULL DEFAULT '[]',
-            cta_label TEXT NOT NULL DEFAULT 'Solicitar mi tarjeta por WhatsApp',
-            whatsapp_number TEXT NOT NULL DEFAULT '+56 9 8765 4321',
-            whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero solicitar mi tarjeta digital CardPro',
+            cta_label TEXT NOT NULL DEFAULT 'Cotizar mi tarjeta profesional',
+            whatsapp_number TEXT NOT NULL DEFAULT '+56985460637',
+            whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero cotizar mi tarjeta digital CardPro',
             updated_at TEXT NOT NULL DEFAULT (datetime('now'))
           )`
         )
