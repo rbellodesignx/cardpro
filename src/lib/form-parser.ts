@@ -1,4 +1,10 @@
-import type { CardContact, CardInput, CardSocial, CardTemplate } from './cards';
+import {
+  VALID_TEMPLATE_IDS,
+  type CardContact,
+  type CardInput,
+  type CardSocial,
+  type CardTemplate,
+} from './cards';
 
 function str(form: FormData, key: string, fallback = ''): string {
   const val = form.get(key);
@@ -23,9 +29,7 @@ function capitalizeSentence(text: string): string {
 
 export function parseCardForm(form: FormData): CardInput {
   const rawTemplate = str(form, 'template', 'lumen-dark');
-  const template: CardTemplate = ['lumen-dark', 'minimal-light', 'corporate-pro'].includes(
-    rawTemplate
-  )
+  const template: CardTemplate = VALID_TEMPLATE_IDS.includes(rawTemplate as CardTemplate)
     ? (rawTemplate as CardTemplate)
     : 'lumen-dark';
 

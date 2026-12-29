@@ -1,30 +1,88 @@
 import { env } from 'cloudflare:workers';
 
-export type CardTemplate = 'lumen-dark' | 'minimal-light' | 'corporate-pro';
+export type CardTemplate =
+  | 'lumen-dark'
+  | 'minimal-light'
+  | 'corporate-pro'
+  | 'emerald-glass'
+  | 'sunset-gradient'
+  | 'monochrome-ink';
 
 export interface TemplateOption {
   id: CardTemplate;
   name: string;
   description: string;
+  defaultMode: 'dark' | 'light';
+  previewBg: string;
+  accent: string;
+  accent2: string;
+  accent3: string;
 }
 
 export const TEMPLATES: TemplateOption[] = [
   {
     id: 'lumen-dark',
     name: 'Lumen Dark',
-    description: 'Glassmorphism oscuro atmosférico con acentos luminosos',
+    description: 'Glassmorphism oscuro atmosférico con acentos cálidos',
+    defaultMode: 'dark',
+    previewBg: 'linear-gradient(135deg, #16131d 0%, #2a1814 100%)',
+    accent: '#ff7a45',
+    accent2: '#ffb347',
+    accent3: '#e63946',
   },
   {
     id: 'minimal-light',
     name: 'Minimal Light',
     description: 'Editorial claro y limpio, ideal para profesionales',
+    defaultMode: 'light',
+    previewBg: 'linear-gradient(135deg, #f8f6f1 0%, #e7e1d4 100%)',
+    accent: '#d97706',
+    accent2: '#f59e0b',
+    accent3: '#b45309',
   },
   {
     id: 'corporate-pro',
     name: 'Corporate Pro',
-    description: 'Ejecutivo de alto contraste con barra superior de marca',
+    description: 'Ejecutivo azul marino con barra superior de marca',
+    defaultMode: 'dark',
+    previewBg: 'linear-gradient(135deg, #070b14 0%, #0f2140 100%)',
+    accent: '#38bdf8',
+    accent2: '#818cf8',
+    accent3: '#0ea5e9',
+  },
+  {
+    id: 'emerald-glass',
+    name: 'Emerald Glass',
+    description: 'Bosque esmeralda profundo con reflejos menta',
+    defaultMode: 'dark',
+    previewBg: 'linear-gradient(135deg, #051812 0%, #0c3528 100%)',
+    accent: '#10b981',
+    accent2: '#6ee7b7',
+    accent3: '#059669',
+  },
+  {
+    id: 'sunset-gradient',
+    name: 'Sunset Editorial',
+    description: 'Atardecer violeta y coral con contraste vibrante',
+    defaultMode: 'dark',
+    previewBg: 'linear-gradient(135deg, #1e1028 0%, #4a153b 100%)',
+    accent: '#f43f5e',
+    accent2: '#fb923c',
+    accent3: '#c026d3',
+  },
+  {
+    id: 'monochrome-ink',
+    name: 'Monochrome Ink',
+    description: 'Alto contraste blanco y negro estilo revista',
+    defaultMode: 'light',
+    previewBg: 'linear-gradient(135deg, #ffffff 0%, #e4e4e7 100%)',
+    accent: '#18181b',
+    accent2: '#52525b',
+    accent3: '#09090b',
   },
 ];
+
+export const VALID_TEMPLATE_IDS = TEMPLATES.map((t) => t.id);
 
 export interface CardContact {
   type: 'phone' | 'whatsapp' | 'email' | 'location' | 'website';
@@ -37,6 +95,7 @@ export interface CardContact {
 export interface CardSocial {
   platform:
     | 'instagram'
+    | 'facebook'
     | 'linkedin'
     | 'github'
     | 'behance'
@@ -141,9 +200,7 @@ function safeJson<T>(raw: string | null | undefined, fallback: T): T {
 
 function mapRow(row: RawCardRow): CardRecord {
   const tpl = (
-    ['lumen-dark', 'minimal-light', 'corporate-pro'].includes(row.template)
-      ? row.template
-      : 'lumen-dark'
+    VALID_TEMPLATE_IDS.includes(row.template as CardTemplate) ? row.template : 'lumen-dark'
   ) as CardTemplate;
 
   const computedInitials =

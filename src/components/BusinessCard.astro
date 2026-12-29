@@ -23,6 +23,7 @@ const contactIcons: Record<string, string> = {
 
 const socialIcons: Record<string, string> = {
   instagram: 'fab fa-instagram',
+  facebook: 'fab fa-facebook-f',
   linkedin: 'fab fa-linkedin-in',
   github: 'fab fa-github',
   behance: 'fab fa-behance',
@@ -55,7 +56,7 @@ const vcardPayload = JSON.stringify({
 });
 ---
 
-<div class={`tpl-${card.template}`}>
+<div class={`tpl-${card.template}`} id="card-root">
   <div class="stage"></div>
   <div class="blobs">
     <div class="blob b1"></div>
@@ -66,6 +67,16 @@ const vcardPayload = JSON.stringify({
 
   <main class="wrapper">
     <article class="card" aria-label={`Tarjeta de ${card.firstName} ${card.lastName}`}>
+      <button
+        type="button"
+        class="mode-toggle"
+        id="mode-toggle-btn"
+        aria-label="Cambiar modo claro u oscuro"
+        title="Modo claro / oscuro"
+      >
+        <i class="fas fa-circle-half-stroke"></i>
+      </button>
+
       <div class="avatar-wrap">
         <div class="avatar">
           <div class="ring"></div>
@@ -269,5 +280,20 @@ const vcardPayload = JSON.stringify({
   closeQrBtn?.addEventListener('click', () => qrDialog?.close());
   qrDialog?.addEventListener('click', (e) => {
     if (e.target === qrDialog) qrDialog.close();
+  });
+
+  const cardRoot = document.getElementById('card-root');
+  const modeToggleBtn = document.getElementById('mode-toggle-btn');
+  const isDefaultLight =
+    cardRoot?.classList.contains('tpl-minimal-light') ||
+    cardRoot?.classList.contains('tpl-monochrome-ink');
+
+  modeToggleBtn?.addEventListener('click', () => {
+    if (!cardRoot) return;
+    const currentlyLight =
+      cardRoot.classList.contains('mode-light') ||
+      (isDefaultLight && !cardRoot.classList.contains('mode-dark'));
+    cardRoot.classList.remove('mode-light', 'mode-dark');
+    cardRoot.classList.add(currentlyLight ? 'mode-dark' : 'mode-light');
   });
 </script>

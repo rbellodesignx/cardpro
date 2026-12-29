@@ -808,3 +808,376 @@ body {
 .tpl-corporate-pro .ring {
   border-radius: 17px;
 }
+
+/* Botón modo claro/oscuro */
+.mode-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.25s ease;
+}
+
+.mode-toggle:hover {
+  color: var(--accent-2);
+  border-color: color-mix(in srgb, var(--accent-2) 45%, transparent);
+}
+
+/* === Plantilla 4: Emerald Glass === */
+.tpl-emerald-glass .stage {
+  background:
+    radial-gradient(ellipse at 15% 10%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 55%),
+    linear-gradient(180deg, #04120e 0%, #092119 100%);
+}
+
+.tpl-emerald-glass .card {
+  background: linear-gradient(180deg, rgba(10, 36, 28, 0.78) 0%, rgba(5, 20, 15, 0.9) 100%);
+  border-color: rgba(110, 231, 183, 0.16);
+}
+
+/* === Plantilla 5: Sunset Editorial === */
+.tpl-sunset-gradient .stage {
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 55%),
+    radial-gradient(ellipse at 80% 100%, color-mix(in srgb, var(--accent-3) 26%, transparent), transparent 55%),
+    linear-gradient(160deg, #160c20 0%, #2b102c 50%, #140b18 100%);
+}
+
+.tpl-sunset-gradient .card {
+  background: linear-gradient(180deg, rgba(44, 18, 46, 0.72) 0%, rgba(20, 10, 24, 0.88) 100%);
+  border-radius: 34px;
+}
+
+/* === Plantilla 6: Monochrome Ink === */
+.tpl-monochrome-ink {
+  --bg-0: #fafafa;
+  --bg-1: #ffffff;
+  --bg-2: #e4e4e7;
+  --fg: #09090b;
+  --muted: #52525b;
+  --border: rgba(9, 9, 11, 0.14);
+}
+
+.tpl-monochrome-ink .stage {
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+}
+
+.tpl-monochrome-ink .blobs,
+.tpl-monochrome-ink .grain,
+.tpl-monochrome-ink .card::after {
+  display: none;
+}
+
+.tpl-monochrome-ink .card {
+  background: #ffffff;
+  border: 2px solid #09090b;
+  border-radius: 16px;
+  box-shadow: 8px 8px 0 #09090b;
+}
+
+.tpl-monochrome-ink .name {
+  background: none;
+  -webkit-text-fill-color: #09090b;
+  color: #09090b;
+}
+
+.tpl-monochrome-ink .name .italic {
+  color: #52525b;
+  -webkit-text-fill-color: #52525b;
+}
+
+.tpl-monochrome-ink .bio {
+  color: #3f3f46;
+}
+
+.tpl-monochrome-ink .avatar-inner {
+  background: #09090b;
+  color: #ffffff;
+}
+
+.tpl-monochrome-ink .tag,
+.tpl-monochrome-ink .contact-btn,
+.tpl-monochrome-ink .social-btn,
+.tpl-monochrome-ink .btn-qr,
+.tpl-monochrome-ink .mode-toggle {
+  background: #f4f4f5;
+  color: #09090b;
+  border-color: rgba(9, 9, 11, 0.18);
+}
+
+.tpl-monochrome-ink .btn-primary {
+  background: #09090b;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* === Alternador universal Claro / Oscuro === */
+.mode-light {
+  --bg-0: #f4f1ea;
+  --bg-1: #ffffff;
+  --bg-2: #e7e5e4;
+  --fg: #18181b;
+  --muted: #52525b;
+  --border: rgba(24, 24, 27, 0.12);
+}
+
+.mode-light .stage {
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
+    linear-gradient(180deg, #f8f6f1 0%, #ebe7de 100%) !important;
+}
+
+.mode-light .blobs,
+.mode-light .grain,
+.mode-light .card::after {
+  display: none !important;
+}
+
+.mode-light .card {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(24, 24, 27, 0.1) !important;
+  box-shadow: 0 24px 60px -20px rgba(24, 24, 27, 0.16) !important;
+}
+
+.mode-light .name {
+  background: none !important;
+  -webkit-text-fill-color: #18181b !important;
+  color: #18181b !important;
+}
+
+.mode-light .name .italic {
+  color: var(--accent) !important;
+  -webkit-text-fill-color: var(--accent) !important;
+}
+
+.mode-light .bio {
+  color: #52525b !important;
+}
+
+.mode-light .avatar-inner {
+  background: #f4f1ea !important;
+  color: #18181b !important;
+}
+
+.mode-light .tag,
+.mode-light .contact-btn,
+.mode-light .social-btn,
+.mode-light .btn-qr,
+.mode-light .mode-toggle {
+  background: #faf9f6 !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.12) !important;
+}
+
+.mode-dark {
+  --bg-0: #0a0a0f;
+  --bg-1: #13131c;
+  --bg-2: #1c1c28;
+  --fg: #f5f0e8;
+  --muted: #8a8497;
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+.mode-dark .stage {
+  background:
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 50%),
+    radial-gradient(ellipse at 80% 100%, color-mix(in srgb, var(--accent-3) 15%, transparent), transparent 55%),
+    linear-gradient(180deg, #0a0a0f 0%, #13131c 100%) !important;
+}
+
+.mode-dark .blobs {
+  display: block !important;
+}
+
+.mode-dark .card {
+  background: linear-gradient(180deg, rgba(28, 28, 40, 0.78) 0%, rgba(19, 19, 28, 0.9) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8) !important;
+}
+
+.mode-dark .name {
+  background: linear-gradient(180deg, #fff 0%, #d4c4b0 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.mode-dark .name .italic {
+  color: var(--accent-2) !important;
+  -webkit-text-fill-color: var(--accent-2) !important;
+}
+
+.mode-dark .bio {
+  color: rgba(245, 240, 232, 0.72) !important;
+}
+
+.mode-dark .avatar-inner {
+  background: #1a1a24 !important;
+  color: #f5f0e8 !important;
+}
+
+.mode-dark .tag,
+.mode-dark .contact-btn,
+.mode-dark .social-btn,
+.mode-dark .btn-qr,
+.mode-dark .mode-toggle {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #f5f0e8 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* === Portada Catálogo Slide === */
+.catalog-card {
+  max-width: 480px;
+}
+
+.catalog-section-label {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  margin: 18px 0 10px;
+}
+
+.catalog-slider {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 4px 2px 12px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.catalog-slider::-webkit-scrollbar {
+  display: none;
+}
+
+.catalog-slide {
+  flex: 0 0 82%;
+  scroll-snap-align: center;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  overflow: hidden;
+  min-height: 185px;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.catalog-slide:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent-2) 45%, transparent);
+}
+
+.catalog-slide--light {
+  color: #18181b;
+}
+
+.catalog-slide--dark {
+  color: #f5f0e8;
+}
+
+.catalog-slide__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.catalog-slide__badge {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(128, 128, 128, 0.18);
+  backdrop-filter: blur(8px);
+}
+
+.catalog-slide__dots {
+  display: flex;
+  gap: 4px;
+}
+
+.catalog-slide__dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.catalog-slide__title {
+  margin: 0 0 4px;
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.catalog-slide__desc {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.8;
+  line-height: 1.4;
+}
+
+.catalog-slide__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.catalog-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.catalog-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.catalog-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.footer--centered {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}

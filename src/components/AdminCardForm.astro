@@ -161,6 +161,7 @@ const socials = card?.socials ?? [];
         <div class="repeat-row repeat-row--social">
           <select name="social_platform">
             <option value="instagram" selected={s.platform === 'instagram'}>Instagram</option>
+            <option value="facebook" selected={s.platform === 'facebook'}>Facebook</option>
             <option value="linkedin" selected={s.platform === 'linkedin'}>LinkedIn</option>
             <option value="github" selected={s.platform === 'github'}>GitHub</option>
             <option value="behance" selected={s.platform === 'behance'}>Behance</option>
@@ -254,6 +255,7 @@ const socials = card?.socials ?? [];
   <div class="repeat-row repeat-row--social">
     <select name="social_platform">
       <option value="instagram">Instagram</option>
+      <option value="facebook">Facebook</option>
       <option value="linkedin">LinkedIn</option>
       <option value="github">GitHub</option>
       <option value="behance">Behance</option>
@@ -263,7 +265,7 @@ const socials = card?.socials ?? [];
       <option value="tiktok">TikTok</option>
       <option value="web">Web</option>
     </select>
-    <input name="social_url" type="url" placeholder="https://..." />
+    <input name="social_url" type="url" placeholder="https://..." value="https://instagram.com/" />
     <input name="social_label" type="text" placeholder="Etiqueta (opcional)" />
     <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
   </div>
@@ -278,6 +280,33 @@ const socials = card?.socials ?? [];
   document.getElementById('add-contact-btn')?.addEventListener('click', () => {
     if (contactsList && contactTpl) {
       contactsList.appendChild(contactTpl.content.cloneNode(true));
+    }
+  });
+
+  const SOCIAL_BASE_URLS: Record<string, string> = {
+    instagram: 'https://instagram.com/',
+    facebook: 'https://facebook.com/',
+    linkedin: 'https://linkedin.com/in/',
+    github: 'https://github.com/',
+    behance: 'https://behance.net/',
+    dribbble: 'https://dribbble.com/',
+    x: 'https://x.com/',
+    youtube: 'https://youtube.com/@',
+    tiktok: 'https://tiktok.com/@',
+    web: 'https://',
+  };
+
+  const baseValues = new Set(Object.values(SOCIAL_BASE_URLS));
+
+  document.addEventListener('change', (e) => {
+    const target = e.target as HTMLSelectElement | null;
+    if (!target || target.name !== 'social_platform') return;
+    const row = target.closest('.repeat-row');
+    const urlInput = row?.querySelector<HTMLInputElement>('input[name="social_url"]');
+    if (!urlInput) return;
+    const current = urlInput.value.trim();
+    if (!current || baseValues.has(current)) {
+      urlInput.value = SOCIAL_BASE_URLS[target.value] ?? 'https://';
     }
   });
 

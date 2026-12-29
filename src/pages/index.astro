@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getDb, listCards } from '../lib/cards';
+import { getDb, listCards, TEMPLATES } from '../lib/cards';
 import '../styles/card.css';
 
 const db = getDb(Astro.locals);
@@ -9,55 +9,140 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <BaseLayout
-  title="CardPro.cl · Tarjetas de Presentación Digitales"
-  description="Plataforma de tarjetas de presentación digitales para profesionales y empresas."
+  title="CardPro · Tarjetas de Presentación Digitales"
+  description="Catálogo de plantillas y tarjetas digitales interactivas By Bello Design."
 >
-  <div class="stage"></div>
-  <div class="blobs">
-    <div class="blob b1"></div>
-    <div class="blob b2"></div>
-    <div class="blob b3"></div>
-  </div>
-  <div class="grain"></div>
+  <div id="home-root">
+    <div class="stage"></div>
+    <div class="blobs">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="blob b3"></div>
+    </div>
+    <div class="grain"></div>
 
-  <main class="wrapper">
-    <section class="card" aria-label="Directorio de tarjetas">
-      <div class="name-block">
-        <h1 class="name">Card<span class="italic">Pro</span></h1>
-        <p class="role">Tarjetas Digitales Profesionales</p>
-      </div>
+    <main class="wrapper">
+      <section class="card catalog-card" aria-label="Catálogo CardPro">
+        <button
+          type="button"
+          class="mode-toggle"
+          id="home-mode-btn"
+          aria-label="Cambiar modo claro u oscuro"
+          title="Modo claro / oscuro"
+        >
+          <i class="fas fa-circle-half-stroke"></i>
+        </button>
 
-      <p class="bio">
-        Tarjetas interactivas listas para compartir por enlace, QR o NFC bajo una sola marca.
-      </p>
+        <div class="name-block">
+          <h1 class="name">Card<span class="italic">Pro</span></h1>
+          <p class="role">Catálogo de Tarjetas Digitales</p>
+        </div>
 
-      <div class="divider">
-        <div class="line"></div>
-        <div class="dot"></div>
-        <div class="line"></div>
-      </div>
+        <p class="bio">
+          Desliza para explorar las plantillas disponibles, listas para personalizar con tu marca, QR y contacto directo.
+        </p>
 
-      <div class="contacts">
-        {cards.map((card) => (
-          <a class="contact-btn" href={`/${card.slug}`}>
-            <div class="contact-icon" style={`color: ${card.theme.accent2};`}>
-              <strong>{card.initials}</strong>
-            </div>
-            <div class="contact-text">
-              <span class="contact-label">/{card.slug}</span>
-              <span class="contact-value">
-                {card.firstName} {card.lastName} · {card.role}
+        <p class="catalog-section-label">Plantillas ({TEMPLATES.length})</p>
+
+        <div class="catalog-slider" id="catalog-slider">
+          {TEMPLATES.map((tpl, idx) => (
+            <a
+              class={`catalog-slide ${tpl.defaultMode === 'light' ? 'catalog-slide--light' : 'catalog-slide--dark'}`}
+              href={`/demo/${tpl.id}`}
+              style={`background: ${tpl.previewBg};`}
+            >
+              <div class="catalog-slide__top">
+                <span class="catalog-slide__badge">
+                  0{idx + 1} · {tpl.defaultMode === 'light' ? 'Claro' : 'Oscuro'}
+                </span>
+                <div class="catalog-slide__dots">
+                  <span style={`background: ${tpl.accent};`}></span>
+                  <span style={`background: ${tpl.accent2};`}></span>
+                  <span style={`background: ${tpl.accent3};`}></span>
+                </div>
+              </div>
+
+              <div>
+                <h2 class="catalog-slide__title">{tpl.name}</h2>
+                <p class="catalog-slide__desc">{tpl.description}</p>
+              </div>
+
+              <span class="catalog-slide__cta" style={`color: ${tpl.accent2};`}>
+                <span>Ver demo</span>
+                <i class="fas fa-arrow-right"></i>
               </span>
-            </div>
-            <i class="contact-arrow fas fa-arrow-right"></i>
-          </a>
-        ))}
-      </div>
+            </a>
+          ))}
+        </div>
 
-      <footer class="footer">
-        <span>© 2026</span>
-        <a class="brand" href="/admin">Admin</a>
-      </footer>
-    </section>
-  </main>
+        <div class="catalog-nav">
+          <button type="button" class="catalog-nav-btn" id="slide-prev" aria-label="Anterior">
+            <i class="fas fa-chevron-left"></i>
+          </button>
+          <span class="catalog-hint">Desliza las tarjetas</span>
+          <button type="button" class="catalog-nav-btn" id="slide-next" aria-label="Siguiente">
+            <i class="fas fa-chevron-right"></i>
+          </button>
+        </div>
+
+        {cards.length > 0 && (
+          <>
+            <div class="divider">
+              <div class="line"></div>
+              <div class="dot"></div>
+              <div class="line"></div>
+            </div>
+
+            <p class="catalog-section-label">Tarjetas Activas</p>
+
+            <div class="contacts" style="margin-top: 8px; margin-bottom: 18px;">
+              {cards.map((card) => (
+                <a class="contact-btn" href={`/${card.slug}`}>
+                  <div class="contact-icon" style={`color: ${card.theme.accent2};`}>
+                    <strong>{card.initials}</strong>
+                  </div>
+                  <div class="contact-text">
+                    <span class="contact-label">/{card.slug}</span>
+                    <span class="contact-value">
+                      {card.firstName} {card.lastName} · {card.role}
+                    </span>
+                  </div>
+                  <i class="contact-arrow fas fa-arrow-right"></i>
+                </a>
+              ))}
+            </div>
+          </>
+        )}
+
+        <footer class="footer footer--centered">
+          <span>© 2026 · By Bello Design</span>
+          <a class="brand" href="/admin">Admin</a>
+        </footer>
+      </section>
+    </main>
+  </div>
 </BaseLayout>
+
+<script>
+  const homeRoot = document.getElementById('home-root');
+  const homeModeBtn = document.getElementById('home-mode-btn');
+
+  homeModeBtn?.addEventListener('click', () => {
+    if (!homeRoot) return;
+    const isLight = homeRoot.classList.contains('mode-light');
+    homeRoot.classList.remove('mode-light', 'mode-dark');
+    homeRoot.classList.add(isLight ? 'mode-dark' : 'mode-light');
+  });
+
+  const slider = document.getElementById('catalog-slider');
+  const prevBtn = document.getElementById('slide-prev');
+  const nextBtn = document.getElementById('slide-next');
+
+  prevBtn?.addEventListener('click', () => {
+    slider?.scrollBy({ left: -260, behavior: 'smooth' });
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    slider?.scrollBy({ left: 260, behavior: 'smooth' });
+  });
+</script>
