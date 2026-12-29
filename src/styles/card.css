@@ -1185,8 +1185,8 @@ body {
 /* === Carrusel Apilado (una al frente, otras atrás) === */
 .deck-stage {
   position: relative;
-  height: 300px;
-  margin: 8px -6px 14px;
+  height: 410px;
+  margin: 4px -8px 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1197,16 +1197,16 @@ body {
 
 .deck-card {
   position: absolute;
-  width: 224px;
-  border-radius: 24px;
-  padding: 18px 16px 14px;
+  width: 242px;
+  border-radius: 26px;
+  padding: 20px 16px 14px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 54px -14px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: 7px;
   text-decoration: none;
   transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.42s ease, filter 0.42s ease;
   cursor: pointer;
@@ -1407,4 +1407,56 @@ body {
 .btn-whatsapp:hover {
   filter: brightness(1.07);
   transform: translateY(-1px);
+}
+
+.deck-card__bio {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: 0.78;
+}
+
+.deck-card__tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.deck-card__tags span {
+  font-size: 8.5px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.deck-card__actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.deck-card__primary {
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.deck-card__qr {
+  width: 28px;
+  border-radius: 9px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
 }

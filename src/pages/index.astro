@@ -40,7 +40,9 @@ Astro.response.headers.set('Cache-Control', 'no-store');
           <p class="role">Tarjetas Digitales Profesionales</p>
         </div>
 
-        <p class="catalog-section-label" style="margin-top: 8px;">Modelo Tarjetas</p>
+        <p class="bio" style="margin-bottom: 10px;">
+          Tarjetas interactivas listas para compartir por enlace, QR o NFC bajo una sola marca.
+        </p>
 
         <div class="deck-stage" id="deck-stage">
           {TEMPLATES.map((tpl, idx) => (
@@ -58,25 +60,48 @@ Astro.response.headers.set('Cache-Control', 'no-store');
                 CR
               </div>
               <div>
-                <h2 class="deck-card__name">{tpl.name}</h2>
-                <p class="deck-card__role">
-                  {tpl.defaultMode === 'light' ? 'Modo Claro' : 'Modo Oscuro'}
-                </p>
+                <h2 class="deck-card__name">
+                  Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
+                </h2>
+                <p class="deck-card__role">Directora · {tpl.name}</p>
+              </div>
+              <p class="deck-card__bio">{tpl.description}</p>
+              <div class="deck-card__tags">
+                <span>Branding</span>
+                <span>QR & NFC</span>
+                <span>vCard</span>
+              </div>
+              <div class="deck-card__actions">
+                <span
+                  class="deck-card__primary"
+                  style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+                >
+                  <i class="fas fa-address-card"></i>
+                  <span>Guardar contacto</span>
+                </span>
+                <span class="deck-card__qr">
+                  <i class="fas fa-qrcode"></i>
+                </span>
               </div>
               <div class="deck-card__bars">
                 <div class="deck-card__bar">
                   <i class="fab fa-whatsapp" style={`color: ${tpl.accent2};`}></i>
-                  <span>WhatsApp Directo</span>
+                  <span>+56 9 8765 4321</span>
                 </div>
                 <div class="deck-card__bar">
-                  <i class="fas fa-address-card" style={`color: ${tpl.accent2};`}></i>
-                  <span>Guardar Contacto</span>
+                  <i class="fas fa-envelope" style={`color: ${tpl.accent2};`}></i>
+                  <span>hola@bellodesign.cl</span>
+                </div>
+                <div class="deck-card__bar">
+                  <i class="fas fa-globe" style={`color: ${tpl.accent2};`}></i>
+                  <span>cardpro.cl/camila</span>
                 </div>
               </div>
               <div class="deck-card__socials">
                 <i class="fab fa-instagram"></i>
                 <i class="fab fa-facebook-f"></i>
                 <i class="fab fa-linkedin-in"></i>
+                <i class="fab fa-behance"></i>
               </div>
               <span class="deck-card__cta" style={`color: ${tpl.accent2};`}>
                 <span>Ver demo</span>
