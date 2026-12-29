@@ -1,0 +1,192 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { isAuthenticated } from '../../lib/auth';
+import { getDb } from '../../lib/cards';
+import { getSiteSettings, saveSiteSettings, type SiteFeature } from '../../lib/settings';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = getDb(Astro.locals);
+let saved = false;
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  try {
+    const form = await Astro.request.formData();
+    const featuresTitle = String(form.get('featuresTitle') ?? '').trim();
+    const ctaLabel = String(form.get('ctaLabel') ?? '').trim();
+    const whatsappNumber = String(form.get('whatsappNumber') ?? '').trim();
+    const whatsappMessage = String(form.get('whatsappMessage') ?? '').trim();
+
+    const icons = form.getAll('feature_icon');
+    const titles = form.getAll('feature_title');
+    const descs = form.getAll('feature_desc');
+
+    const features: SiteFeature[] = [];
+    for (let i = 0; i < titles.length; i++) {
+      const title = String(titles[i] ?? '').trim();
+      const description = String(descs[i] ?? '').trim();
+      const icon = String(icons[i] ?? 'fa-check').trim() || 'fa-check';
+      if (!title) continue;
+      features.push({ icon, title, description });
+    }
+
+    await saveSiteSettings(db, {
+      featuresTitle,
+      features,
+      ctaLabel,
+      whatsappNumber,
+      whatsappMessage,
+    });
+    saved = true;
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'No se pudieron guardar los cambios.';
+  }
+}
+
+const settings = await getSiteSettings(db);
+---
+
+<AdminLayout title="Portada & WhatsApp">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <h1>Portada & WhatsApp</h1>
+        <span>Admin</span>
+      </div>
+      <div class="admin-actions">
+        <a class="btn" href="/" target="_blank">Ver Portada</a>
+        <a class="btn" href="/admin">Volver a Tarjetas</a>
+      </div>
+    </header>
+
+    <form method="POST" class="panel">
+      {error && <div class="alert">{error}</div>}
+      {saved && (
+        <div
+          class="alert"
+          style="background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.35); color:#bbf7d0;"
+        >
+          Configuración de portada guardada correctamente.
+        </div>
+      )}
+
+      <div class="form-section" style="margin-top:0; padding-top:0; border-top:none;">
+        <h2>Botón de Solicitud por WhatsApp</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="whatsappNumber">Número de WhatsApp (con código país)</label>
+            <input
+              id="whatsappNumber"
+              name="whatsappNumber"
+              type="text"
+              required
+              value={settings.whatsappNumber}
+              placeholder="+56 9 8765 4321"
+            />
+          </div>
+
+          <div class="field">
+            <label for="ctaLabel">Texto del botón</label>
+            <input
+              id="ctaLabel"
+              name="ctaLabel"
+              type="text"
+              required
+              value={settings.ctaLabel}
+              placeholder="Solicitar mi tarjeta por WhatsApp"
+            />
+          </div>
+
+          <div class="field field--full">
+            <label for="whatsappMessage">Mensaje prellenado en WhatsApp</label>
+            <input
+              id="whatsappMessage"
+              name="whatsappMessage"
+              type="text"
+              value={settings.whatsappMessage}
+              placeholder="Hola, quiero solicitar mi tarjeta digital CardPro"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Características y Ventajas en Portada</h2>
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="featuresTitle">Título de la sección</label>
+          <input
+            id="featuresTitle"
+            name="featuresTitle"
+            type="text"
+            required
+            value={settings.featuresTitle}
+          />
+        </div>
+
+        <div class="repeat-list" id="features-list">
+          {settings.features.map((f) => (
+            <div class="repeat-row repeat-row--social">
+              <select name="feature_icon">
+                <option value="fa-qrcode" selected={f.icon === 'fa-qrcode'}>QR</option>
+                <option value="fa-address-card" selected={f.icon === 'fa-address-card'}>Contacto vCard</option>
+                <option value="fa-arrows-rotate" selected={f.icon === 'fa-arrows-rotate'}>Actualizable</option>
+                <option value="fa-wand-magic-sparkles" selected={f.icon === 'fa-wand-magic-sparkles'}>Diseño / Marca</option>
+                <option value="fa-bolt" selected={f.icon === 'fa-bolt'}>Rápido</option>
+                <option value="fa-mobile-screen" selected={f.icon === 'fa-mobile-screen'}>Móvil / NFC</option>
+                <option value="fa-check" selected={f.icon === 'fa-check'}>Check</option>
+              </select>
+              <input name="feature_title" type="text" placeholder="Título" value={f.title} />
+              <input name="feature_desc" type="text" placeholder="Descripción breve" value={f.description} />
+              <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+            </div>
+          ))}
+        </div>
+
+        <button type="button" class="btn btn--sm" id="add-feature-btn">+ Agregar ventaja</button>
+      </div>
+
+      <div class="form-section" style="display:flex; justify-content:flex-end; gap:10px;">
+        <a class="btn" href="/admin">Cancelar</a>
+        <button type="submit" class="btn btn--primary">Guardar Configuración</button>
+      </div>
+    </form>
+  </div>
+</AdminLayout>
+
+<template id="feature-row-tpl">
+  <div class="repeat-row repeat-row--social">
+    <select name="feature_icon">
+      <option value="fa-qrcode">QR</option>
+      <option value="fa-address-card">Contacto vCard</option>
+      <option value="fa-arrows-rotate">Actualizable</option>
+      <option value="fa-wand-magic-sparkles">Diseño / Marca</option>
+      <option value="fa-bolt">Rápido</option>
+      <option value="fa-mobile-screen">Móvil / NFC</option>
+      <option value="fa-check">Check</option>
+    </select>
+    <input name="feature_title" type="text" placeholder="Título" />
+    <input name="feature_desc" type="text" placeholder="Descripción breve" />
+    <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+  </div>
+</template>
+
+<script>
+  const list = document.getElementById('features-list');
+  const tpl = document.getElementById('feature-row-tpl') as HTMLTemplateElement | null;
+
+  document.getElementById('add-feature-btn')?.addEventListener('click', () => {
+    if (list && tpl) {
+      list.appendChild(tpl.content.cloneNode(true));
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.classList.contains('remove-row-btn')) {
+      target.closest('.repeat-row')?.remove();
+    }
+  });
+</script>

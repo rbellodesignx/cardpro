@@ -38,7 +38,8 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
       </div>
 
       <div class="admin-actions">
-        <a class="btn" href="/" target="_blank">Ver Directorio</a>
+        <a class="btn" href="/" target="_blank">Ver Portada</a>
+        <a class="btn" href="/admin/settings">Portada & WhatsApp</a>
         <a class="btn btn--primary" href="/admin/new">+ Nueva Tarjeta</a>
         <form method="POST" action="/admin/logout">
           <button type="submit" class="btn">Salir</button>

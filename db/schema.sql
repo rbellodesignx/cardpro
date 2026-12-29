@@ -20,3 +20,13 @@ CREATE TABLE IF NOT EXISTS cards (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  features_title TEXT NOT NULL DEFAULT '¿Por qué elegir una Tarjeta Digital?',
+  features_json TEXT NOT NULL DEFAULT '[]',
+  cta_label TEXT NOT NULL DEFAULT 'Solicitar mi tarjeta por WhatsApp',
+  whatsapp_number TEXT NOT NULL DEFAULT '+56 9 8765 4321',
+  whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero solicitar mi tarjeta digital CardPro',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

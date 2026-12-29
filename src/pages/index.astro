@@ -1,16 +1,18 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getDb, listCards, TEMPLATES } from '../lib/cards';
+import { getDb, TEMPLATES } from '../lib/cards';
+import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
 import '../styles/card.css';
 
 const db = getDb(Astro.locals);
-const cards = await listCards(db, true);
+const settings = await getSiteSettings(db);
+const whatsappHref = buildWhatsappHref(settings.whatsappNumber, settings.whatsappMessage);
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <BaseLayout
-  title="CardPro · Tarjetas de Presentación Digitales"
-  description="Catálogo de plantillas y tarjetas digitales interactivas By Bello Design."
+  title="CardPro · Modelo Tarjetas Digitales"
+  description="Explora nuestros modelos de tarjetas digitales interactivas y solicita la tuya."
 >
   <div id="home-root">
     <div class="stage"></div>
@@ -35,39 +37,48 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
         <div class="name-block">
           <h1 class="name">Card<span class="italic">Pro</span></h1>
-          <p class="role">Catálogo de Tarjetas Digitales</p>
+          <p class="role">Tarjetas Digitales Profesionales</p>
         </div>
 
-        <p class="bio">
-          Desliza para explorar las plantillas disponibles, listas para personalizar con tu marca, QR y contacto directo.
-        </p>
+        <p class="catalog-section-label" style="margin-top: 8px;">Modelo Tarjetas</p>
 
-        <p class="catalog-section-label">Plantillas ({TEMPLATES.length})</p>
-
-        <div class="catalog-slider" id="catalog-slider">
+        <div class="deck-stage" id="deck-stage">
           {TEMPLATES.map((tpl, idx) => (
             <a
-              class={`catalog-slide ${tpl.defaultMode === 'light' ? 'catalog-slide--light' : 'catalog-slide--dark'}`}
+              class={`deck-card ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
               href={`/demo/${tpl.id}`}
+              data-index={idx}
+              data-pos={idx === 0 ? '0' : idx === 1 ? '1' : idx === 2 ? '2' : 'hidden'}
               style={`background: ${tpl.previewBg};`}
             >
-              <div class="catalog-slide__top">
-                <span class="catalog-slide__badge">
-                  0{idx + 1} · {tpl.defaultMode === 'light' ? 'Claro' : 'Oscuro'}
-                </span>
-                <div class="catalog-slide__dots">
-                  <span style={`background: ${tpl.accent};`}></span>
-                  <span style={`background: ${tpl.accent2};`}></span>
-                  <span style={`background: ${tpl.accent3};`}></span>
+              <div
+                class="deck-card__avatar"
+                style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+              >
+                CR
+              </div>
+              <div>
+                <h2 class="deck-card__name">{tpl.name}</h2>
+                <p class="deck-card__role">
+                  {tpl.defaultMode === 'light' ? 'Modo Claro' : 'Modo Oscuro'}
+                </p>
+              </div>
+              <div class="deck-card__bars">
+                <div class="deck-card__bar">
+                  <i class="fab fa-whatsapp" style={`color: ${tpl.accent2};`}></i>
+                  <span>WhatsApp Directo</span>
+                </div>
+                <div class="deck-card__bar">
+                  <i class="fas fa-address-card" style={`color: ${tpl.accent2};`}></i>
+                  <span>Guardar Contacto</span>
                 </div>
               </div>
-
-              <div>
-                <h2 class="catalog-slide__title">{tpl.name}</h2>
-                <p class="catalog-slide__desc">{tpl.description}</p>
+              <div class="deck-card__socials">
+                <i class="fab fa-instagram"></i>
+                <i class="fab fa-facebook-f"></i>
+                <i class="fab fa-linkedin-in"></i>
               </div>
-
-              <span class="catalog-slide__cta" style={`color: ${tpl.accent2};`}>
+              <span class="deck-card__cta" style={`color: ${tpl.accent2};`}>
                 <span>Ver demo</span>
                 <i class="fas fa-arrow-right"></i>
               </span>
@@ -76,43 +87,47 @@ Astro.response.headers.set('Cache-Control', 'no-store');
         </div>
 
         <div class="catalog-nav">
-          <button type="button" class="catalog-nav-btn" id="slide-prev" aria-label="Anterior">
+          <button type="button" class="catalog-nav-btn" id="deck-prev" aria-label="Modelo anterior">
             <i class="fas fa-chevron-left"></i>
           </button>
-          <span class="catalog-hint">Desliza las tarjetas</span>
-          <button type="button" class="catalog-nav-btn" id="slide-next" aria-label="Siguiente">
+          <span class="catalog-hint" id="deck-counter">1 / {TEMPLATES.length}</span>
+          <button type="button" class="catalog-nav-btn" id="deck-next" aria-label="Modelo siguiente">
             <i class="fas fa-chevron-right"></i>
           </button>
         </div>
 
-        {cards.length > 0 && (
-          <>
-            <div class="divider">
-              <div class="line"></div>
-              <div class="dot"></div>
-              <div class="line"></div>
-            </div>
+        <div class="divider">
+          <div class="line"></div>
+          <div class="dot"></div>
+          <div class="line"></div>
+        </div>
 
-            <p class="catalog-section-label">Tarjetas Activas</p>
+        <div class="features-block">
+          <h2 class="features-title">{settings.featuresTitle}</h2>
+          <div class="features-list">
+            {settings.features.map((f) => (
+              <div class="feature-item">
+                <div class="feature-icon">
+                  <i class={`fas ${f.icon}`}></i>
+                </div>
+                <div class="feature-text">
+                  <h3>{f.title}</h3>
+                  <p>{f.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-            <div class="contacts" style="margin-top: 8px; margin-bottom: 18px;">
-              {cards.map((card) => (
-                <a class="contact-btn" href={`/${card.slug}`}>
-                  <div class="contact-icon" style={`color: ${card.theme.accent2};`}>
-                    <strong>{card.initials}</strong>
-                  </div>
-                  <div class="contact-text">
-                    <span class="contact-label">/{card.slug}</span>
-                    <span class="contact-value">
-                      {card.firstName} {card.lastName} · {card.role}
-                    </span>
-                  </div>
-                  <i class="contact-arrow fas fa-arrow-right"></i>
-                </a>
-              ))}
-            </div>
-          </>
-        )}
+        <a
+          class="btn-whatsapp"
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <i class="fab fa-whatsapp"></i>
+          <span>{settings.ctaLabel}</span>
+        </a>
 
         <footer class="footer footer--centered">
           <span>© 2027 · By Bello Design</span>
@@ -134,15 +149,63 @@ Astro.response.headers.set('Cache-Control', 'no-store');
     homeRoot.classList.add(isLight ? 'mode-dark' : 'mode-light');
   });
 
-  const slider = document.getElementById('catalog-slider');
-  const prevBtn = document.getElementById('slide-prev');
-  const nextBtn = document.getElementById('slide-next');
+  const stage = document.getElementById('deck-stage');
+  const deckCards = Array.from(document.querySelectorAll<HTMLAnchorElement>('.deck-card'));
+  const counter = document.getElementById('deck-counter');
+  const total = deckCards.length;
+  let active = 0;
 
-  prevBtn?.addEventListener('click', () => {
-    slider?.scrollBy({ left: -260, behavior: 'smooth' });
+  function renderDeck() {
+    deckCards.forEach((el, idx) => {
+      let diff = idx - active;
+      if (diff > total / 2) diff -= total;
+      if (diff < -total / 2) diff += total;
+
+      if (Math.abs(diff) <= 2) {
+        el.dataset.pos = String(diff);
+      } else {
+        el.dataset.pos = 'hidden';
+      }
+    });
+    if (counter) {
+      counter.textContent = `${active + 1} / ${total}`;
+    }
+  }
+
+  function step(delta: number) {
+    active = (active + delta + total) % total;
+    renderDeck();
+  }
+
+  document.getElementById('deck-prev')?.addEventListener('click', () => step(-1));
+  document.getElementById('deck-next')?.addEventListener('click', () => step(1));
+
+  deckCards.forEach((el, idx) => {
+    el.addEventListener('click', (e) => {
+      if (idx !== active) {
+        e.preventDefault();
+        active = idx;
+        renderDeck();
+      }
+    });
   });
 
-  nextBtn?.addEventListener('click', () => {
-    slider?.scrollBy({ left: 260, behavior: 'smooth' });
+  let touchStartX = 0;
+  stage?.addEventListener(
+    'touchstart',
+    (e) => {
+      touchStartX = e.touches[0]?.clientX ?? 0;
+    },
+    { passive: true }
+  );
+
+  stage?.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches[0]?.clientX ?? 0;
+    const dx = endX - touchStartX;
+    if (Math.abs(dx) > 36) {
+      step(dx < 0 ? 1 : -1);
+    }
   });
+
+  renderDeck();
 </script>
