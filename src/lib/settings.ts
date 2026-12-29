@@ -38,7 +38,7 @@ export const DEFAULT_FEATURES: SiteFeature[] = [
 export const DEFAULT_SETTINGS: SiteSettings = {
   featuresTitle: '¿Por qué elegir una Tarjeta Digital?',
   features: DEFAULT_FEATURES,
-  ctaLabel: 'Cotizar mi tarjeta...',
+  ctaLabel: 'Cotizar mi tarjeta profesional',
   whatsappNumber: '+56 9 8765 4321',
   whatsappMessage: 'Hola, quiero cotizar mi tarjeta digital CardPro',
 };
