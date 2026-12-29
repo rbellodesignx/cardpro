@@ -1,0 +1,56 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminCardForm from '../../../components/AdminCardForm.astro';
+import { isAuthenticated } from '../../../lib/auth';
+import { getCardById, getDb, normalizeSlug, updateCard } from '../../../lib/cards';
+import { parseCardForm } from '../../../lib/form-parser';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const id = Number(Astro.params.id);
+if (!Number.isFinite(id) || id <= 0) {
+  return Astro.redirect('/admin');
+}
+
+const db = getDb(Astro.locals);
+const card = await getCardById(db, id);
+if (!card) {
+  return Astro.redirect('/admin');
+}
+
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const input = parseCardForm(form);
+  if (!normalizeSlug(input.slug)) {
+    error = 'El slug es obligatorio (ej: juanito-perez).';
+  } else {
+    try {
+      await updateCard(db, id, input);
+      return Astro.redirect('/admin');
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'No se pudo actualizar la tarjeta.';
+    }
+  }
+}
+---
+
+<AdminLayout title={`Editar · ${card.firstName} ${card.lastName}`}>
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <h1>Editar Tarjeta</h1>
+        <span>/{card.slug}</span>
+      </div>
+      <div class="admin-actions">
+        <a class="btn" href={`/${card.slug}`} target="_blank">Ver en vivo</a>
+        <a class="btn" href="/admin">Volver al listado</a>
+      </div>
+    </header>
+
+    <AdminCardForm card={card} submitLabel="Guardar Cambios" error={error} />
+  </div>
+</AdminLayout>

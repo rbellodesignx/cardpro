@@ -1,23 +1,17 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import QRCode from 'qrcode';
+import type { CardRecord } from '../lib/cards';
 
 interface Props {
-  card: CollectionEntry<'cards'>;
+  card: CardRecord;
   publicUrl: string;
 }
 
 const { card, publicUrl } = Astro.props;
-const { data } = card;
 
-const initials =
-  data.initials ??
-  `${data.firstName.charAt(0)}${data.lastName.charAt(0)}`.toUpperCase();
-
-const firstInitial = initials.slice(0, 1);
-const restInitials = initials.slice(1);
-
-const roleLine = data.company ? `${data.role} · ${data.company}` : data.role;
+const firstInitial = card.initials.slice(0, 1);
+const restInitials = card.initials.slice(1);
+const roleLine = card.company ? `${card.role} · ${card.company}` : card.role;
 
 const contactIcons: Record<string, string> = {
   phone: 'fas fa-phone',
@@ -49,149 +43,151 @@ const qrSvg = await QRCode.toString(publicUrl, {
 });
 
 const vcardPayload = JSON.stringify({
-  firstName: data.firstName,
-  lastName: data.lastName,
-  fullName: `${data.firstName} ${data.lastName}`,
-  organization: data.vcard?.organization ?? data.company ?? '',
-  title: data.vcard?.title ?? data.role,
-  phone: data.vcard?.phone ?? '',
-  email: data.vcard?.email ?? '',
-  website: data.vcard?.website ?? publicUrl,
-  address: data.vcard?.address ?? '',
+  firstName: card.firstName,
+  lastName: card.lastName,
+  fullName: `${card.firstName} ${card.lastName}`,
+  organization: card.vcard.organization || card.company || '',
+  title: card.vcard.title || card.role,
+  phone: card.vcard.phone || '',
+  email: card.vcard.email || '',
+  website: card.vcard.website || publicUrl,
+  address: card.vcard.address || '',
 });
 ---
 
-<div class="stage"></div>
-<div class="blobs">
-  <div class="blob b1"></div>
-  <div class="blob b2"></div>
-  <div class="blob b3"></div>
-</div>
-<div class="grain"></div>
+<div class={`tpl-${card.template}`}>
+  <div class="stage"></div>
+  <div class="blobs">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+  <div class="grain"></div>
 
-<main class="wrapper">
-  <article class="card" aria-label={`Tarjeta de ${data.firstName} ${data.lastName}`}>
-    <div class="avatar-wrap">
-      <div class="avatar">
-        <div class="ring"></div>
-        <div class="avatar-inner">
-          {data.avatarUrl ? (
-            <img src={data.avatarUrl} alt={`${data.firstName} ${data.lastName}`} />
-          ) : (
-            <>
-              {firstInitial}
-              <span class="avatar-second">{restInitials}</span>
-            </>
-          )}
+  <main class="wrapper">
+    <article class="card" aria-label={`Tarjeta de ${card.firstName} ${card.lastName}`}>
+      <div class="avatar-wrap">
+        <div class="avatar">
+          <div class="ring"></div>
+          <div class="avatar-inner">
+            {card.avatarUrl ? (
+              <img src={card.avatarUrl} alt={`${card.firstName} ${card.lastName}`} />
+            ) : (
+              <>
+                {firstInitial}
+                <span class="avatar-second">{restInitials}</span>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="name-block">
-      <h1 class="name">
-        {data.firstName}<span class="italic">{data.lastName}</span>
-      </h1>
-      <p class="role">{roleLine}</p>
-    </div>
-
-    <p class="bio">{data.bio}</p>
-
-    {data.tags.length > 0 && (
-      <div class="tags">
-        {data.tags.map((tag) => (
-          <span class="tag">{tag}</span>
-        ))}
+      <div class="name-block">
+        <h1 class="name">
+          {card.firstName}<span class="italic">{card.lastName}</span>
+        </h1>
+        <p class="role">{roleLine}</p>
       </div>
-    )}
 
-    <div class="quick-actions">
-      <button
-        type="button"
-        class="btn-primary"
-        id="save-vcard-btn"
-        data-vcard={vcardPayload}
-        data-slug={card.id}
-      >
-        <i class="fas fa-address-card"></i>
-        <span>Guardar contacto</span>
-      </button>
+      <p class="bio">{card.bio}</p>
 
-      <button
-        type="button"
-        class="btn-qr"
-        id="open-qr-btn"
-        aria-label="Mostrar código QR"
-        title="Ver código QR"
-      >
-        <i class="fas fa-qrcode"></i>
-      </button>
-    </div>
+      {card.tags.length > 0 && (
+        <div class="tags">
+          {card.tags.map((tag) => (
+            <span class="tag">{tag}</span>
+          ))}
+        </div>
+      )}
 
-    <div class="divider">
-      <div class="line"></div>
-      <div class="dot"></div>
-      <div class="line"></div>
-    </div>
+      <div class="quick-actions">
+        <button
+          type="button"
+          class="btn-primary"
+          id="save-vcard-btn"
+          data-vcard={vcardPayload}
+          data-slug={card.slug}
+        >
+          <i class="fas fa-address-card"></i>
+          <span>Guardar contacto</span>
+        </button>
 
-    <div class="contacts">
-      {data.contacts.map((item) => {
-        const isCopy = item.action === 'copy' || !item.href;
-        return (
-          <a
-            class="contact-btn"
-            href={isCopy ? '#' : item.href}
-            target={isCopy ? undefined : '_blank'}
-            rel={isCopy ? undefined : 'noopener noreferrer'}
-            data-action={isCopy ? 'copy' : 'link'}
-            data-value={item.value}
-          >
-            <div class="contact-icon">
-              <i class={contactIcons[item.type] ?? 'fas fa-link'}></i>
-            </div>
-            <div class="contact-text">
-              <span class="contact-label">{item.label}</span>
-              <span class="contact-value">{item.value}</span>
-            </div>
-            <i class={`contact-arrow fas ${isCopy ? 'fa-copy' : 'fa-arrow-right'}`}></i>
-          </a>
-        );
-      })}
-    </div>
-
-    {data.socials.length > 0 && (
-      <div class="socials">
-        {data.socials.map((s) => (
-          <a
-            class="social-btn"
-            href={s.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={s.label ?? s.platform}
-            title={s.label ?? s.platform}
-          >
-            <i class={socialIcons[s.platform] ?? 'fas fa-link'}></i>
-          </a>
-        ))}
+        <button
+          type="button"
+          class="btn-qr"
+          id="open-qr-btn"
+          aria-label="Mostrar código QR"
+          title="Ver código QR"
+        >
+          <i class="fas fa-qrcode"></i>
+        </button>
       </div>
-    )}
 
-    <footer class="footer">
-      <span>© {data.brand.year}</span>
-      <a class="brand" href="/">{data.brand.name}</a>
-    </footer>
-  </article>
-</main>
+      <div class="divider">
+        <div class="line"></div>
+        <div class="dot"></div>
+        <div class="line"></div>
+      </div>
 
-<dialog class="qr-dialog" id="qr-dialog">
-  <h2>{data.firstName} {data.lastName}</h2>
-  <p>Escanea para abrir esta tarjeta</p>
-  <div class="qr-box" set:html={qrSvg} />
-  <button type="button" class="qr-close" id="close-qr-btn">Cerrar</button>
-</dialog>
+      <div class="contacts">
+        {card.contacts.map((item) => {
+          const isCopy = item.action === 'copy' || !item.href;
+          return (
+            <a
+              class="contact-btn"
+              href={isCopy ? '#' : item.href}
+              target={isCopy ? undefined : '_blank'}
+              rel={isCopy ? undefined : 'noopener noreferrer'}
+              data-action={isCopy ? 'copy' : 'link'}
+              data-value={item.value}
+            >
+              <div class="contact-icon">
+                <i class={contactIcons[item.type] ?? 'fas fa-link'}></i>
+              </div>
+              <div class="contact-text">
+                <span class="contact-label">{item.label}</span>
+                <span class="contact-value">{item.value}</span>
+              </div>
+              <i class={`contact-arrow fas ${isCopy ? 'fa-copy' : 'fa-arrow-right'}`}></i>
+            </a>
+          );
+        })}
+      </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite">
-  <i class="fas fa-check-circle"></i>
-  <span id="toast-msg">Copiado al portapapeles</span>
+      {card.socials.length > 0 && (
+        <div class="socials">
+          {card.socials.map((s) => (
+            <a
+              class="social-btn"
+              href={s.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={s.label ?? s.platform}
+              title={s.label ?? s.platform}
+            >
+              <i class={socialIcons[s.platform] ?? 'fas fa-link'}></i>
+            </a>
+          ))}
+        </div>
+      )}
+
+      <footer class="footer">
+        <span>© {card.brandYear}</span>
+        <a class="brand" href="/">{card.brandName}</a>
+      </footer>
+    </article>
+  </main>
+
+  <dialog class="qr-dialog" id="qr-dialog">
+    <h2>{card.firstName} {card.lastName}</h2>
+    <p>Escanea para abrir esta tarjeta</p>
+    <div class="qr-box" set:html={qrSvg} />
+    <button type="button" class="qr-close" id="close-qr-btn">Cerrar</button>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <i class="fas fa-check-circle"></i>
+    <span id="toast-msg">Copiado al portapapeles</span>
+  </div>
 </div>
 
 <script>

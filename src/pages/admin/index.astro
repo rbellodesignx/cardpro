@@ -1,0 +1,108 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { isAuthenticated } from '../../lib/auth';
+import { deleteCard, getDb, listCards, TEMPLATES, toggleCardActive } from '../../lib/cards';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = getDb(Astro.locals);
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  const id = Number(form.get('id'));
+
+  if (Number.isFinite(id) && id > 0) {
+    if (action === 'delete') {
+      await deleteCard(db, id);
+    } else if (action === 'toggle') {
+      const nextActive = String(form.get('nextActive')) === '1';
+      await toggleCardActive(db, id, nextActive);
+    }
+  }
+  return Astro.redirect('/admin');
+}
+
+const cards = await listCards(db, false);
+const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
+---
+
+<AdminLayout title="Panel">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <h1>CardPro</h1>
+        <span>Admin Privado</span>
+      </div>
+
+      <div class="admin-actions">
+        <a class="btn" href="/" target="_blank">Ver Directorio</a>
+        <a class="btn btn--primary" href="/admin/new">+ Nueva Tarjeta</a>
+        <form method="POST" action="/admin/logout">
+          <button type="submit" class="btn">Salir</button>
+        </form>
+      </div>
+    </header>
+
+    <div class="cards-grid">
+      {cards.length === 0 ? (
+        <div class="panel">
+          <p style="margin:0; color: var(--muted);">
+            Aún no hay tarjetas creadas. Crea la primera haciendo clic en "+ Nueva Tarjeta".
+          </p>
+        </div>
+      ) : (
+        cards.map((card) => (
+          <div class="card-row">
+            <div class="card-row__info">
+              <div class="card-row__avatar" style={`color: ${card.theme.accent2};`}>
+                {card.initials}
+              </div>
+              <div>
+                <h2 class="card-row__name">
+                  {card.firstName} {card.lastName}
+                </h2>
+                <div class="card-row__meta">
+                  <span>/{card.slug}</span>
+                  <span>·</span>
+                  <span>{card.role}{card.company ? ` (${card.company})` : ''}</span>
+                  <span class="pill">{tplName(card.template)}</span>
+                  <span class={`pill ${card.isActive ? 'pill--active' : 'pill--paused'}`}>
+                    {card.isActive ? 'Activa' : 'Pausada'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-row__controls">
+              <a class="btn btn--sm" href={`/${card.slug}`} target="_blank">
+                Abrir
+              </a>
+              <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>
+                Editar
+              </a>
+              <form method="POST">
+                <input type="hidden" name="action" value="toggle" />
+                <input type="hidden" name="id" value={card.id} />
+                <input type="hidden" name="nextActive" value={card.isActive ? '0' : '1'} />
+                <button type="submit" class="btn btn--sm">
+                  {card.isActive ? 'Pausar' : 'Activar'}
+                </button>
+              </form>
+              <form
+                method="POST"
+                onsubmit="return confirm('¿Eliminar esta tarjeta permanentemente?');"
+              >
+                <input type="hidden" name="action" value="delete" />
+                <input type="hidden" name="id" value={card.id} />
+                <button type="submit" class="btn btn--danger btn--sm">Eliminar</button>
+              </form>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  </div>
+</AdminLayout>

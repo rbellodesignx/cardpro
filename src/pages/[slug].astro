@@ -1,33 +1,33 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BusinessCard from '../components/BusinessCard.astro';
+import { getCardBySlug, getDb } from '../lib/cards';
 import '../styles/card.css';
 
-export async function getStaticPaths() {
-  const cards = await getCollection('cards');
-  return cards.map((card) => ({
-    params: { slug: card.id },
-    props: { card },
-  }));
+const { slug } = Astro.params;
+if (!slug) {
+  return Astro.redirect('/');
 }
 
-interface Props {
-  card: CollectionEntry<'cards'>;
+const db = getDb(Astro.locals);
+const card = await getCardBySlug(db, slug);
+
+if (!card || !card.isActive) {
+  return new Response('Tarjeta no encontrada', { status: 404 });
 }
 
-const { card } = Astro.props;
-const { data } = card;
-const fullName = `${data.firstName} ${data.lastName}`;
-const roleSummary = data.company ? `${data.role} en ${data.company}` : data.role;
-const publicUrl = new URL(`/${card.id}`, Astro.site ?? Astro.url).toString();
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const fullName = `${card.firstName} ${card.lastName}`;
+const roleSummary = card.company ? `${card.role} en ${card.company}` : card.role;
+const publicUrl = new URL(`/${card.slug}`, Astro.site ?? Astro.url).toString();
 ---
 
 <BaseLayout
-  title={`${fullName} · ${data.brand.name}`}
-  description={`${roleSummary} — ${data.bio}`}
+  title={`${fullName} · ${card.brandName}`}
+  description={`${roleSummary} — ${card.bio}`}
   url={publicUrl}
-  theme={data.theme}
+  theme={card.theme}
 >
   <BusinessCard card={card} publicUrl={publicUrl} />
 </BaseLayout>

@@ -1,0 +1,348 @@
+---
+import { TEMPLATES, type CardRecord } from '../lib/cards';
+
+interface Props {
+  card?: CardRecord;
+  submitLabel: string;
+  error?: string;
+}
+
+const { card, submitLabel, error } = Astro.props;
+
+const contacts = card?.contacts ?? [
+  { type: 'whatsapp', label: 'WhatsApp', value: '', href: '', action: 'link' as const },
+];
+
+const socials = card?.socials ?? [];
+---
+
+<form method="POST" class="panel">
+  {error && <div class="alert">{error}</div>}
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="slug">Slug de URL (ej: juanito-perez)</label>
+      <input
+        id="slug"
+        name="slug"
+        type="text"
+        required
+        value={card?.slug ?? ''}
+        placeholder="juanito-perez"
+      />
+    </div>
+
+    <div class="field">
+      <label for="template">Plantilla Visual</label>
+      <select id="template" name="template">
+        {TEMPLATES.map((t) => (
+          <option value={t.id} selected={card?.template === t.id}>
+            {t.name} — {t.description}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="firstName">Nombre</label>
+      <input id="firstName" name="firstName" type="text" required value={card?.firstName ?? ''} />
+    </div>
+
+    <div class="field">
+      <label for="lastName">Apellido</label>
+      <input id="lastName" name="lastName" type="text" required value={card?.lastName ?? ''} />
+    </div>
+
+    <div class="field">
+      <label for="initials">Iniciales (opcional, máx 3)</label>
+      <input id="initials" name="initials" type="text" maxlength="3" value={card?.initials ?? ''} />
+    </div>
+
+    <div class="field field--full">
+      <label for="avatarFile">Foto o Logo (adjuntar desde tu PC)</label>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <img
+          id="avatarPreview"
+          src={card?.avatarUrl || ''}
+          alt="Vista previa"
+          style={`width:56px; height:56px; border-radius:12px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); ${card?.avatarUrl ? '' : 'display:none;'}`}
+        />
+        <div style="flex:1; min-width:220px; display:flex; flex-direction:column; gap:8px;">
+          <input id="avatarFile" type="file" accept="image/*" />
+          <input
+            id="avatarUrl"
+            name="avatarUrl"
+            type="text"
+            value={card?.avatarUrl ?? ''}
+            placeholder="O pega una URL externa (https://...)"
+          />
+        </div>
+        <button type="button" class="btn btn--danger btn--sm" id="clear-avatar-btn">
+          Quitar foto
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="role">Cargo</label>
+      <input id="role" name="role" type="text" required value={card?.role ?? ''} />
+    </div>
+
+    <div class="field">
+      <label for="company">Empresa (opcional)</label>
+      <input id="company" name="company" type="text" value={card?.company ?? ''} />
+    </div>
+
+    <div class="field field--full">
+      <label for="bio">Biografía / Descripción</label>
+      <textarea id="bio" name="bio" required>{card?.bio ?? ''}</textarea>
+    </div>
+
+    <div class="field field--full">
+      <label for="tags">Etiquetas (separadas por coma)</label>
+      <input
+        id="tags"
+        name="tags"
+        type="text"
+        value={card?.tags.join(', ') ?? ''}
+        placeholder="Branding, UI/UX, Ventas"
+      />
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Colores del Tema</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="accent">Color Principal</label>
+        <input id="accent" name="accent" type="color" value={card?.theme.accent ?? '#ff7a45'} />
+      </div>
+      <div class="field">
+        <label for="accent2">Color Secundario</label>
+        <input id="accent2" name="accent2" type="color" value={card?.theme.accent2 ?? '#ffb347'} />
+      </div>
+      <div class="field">
+        <label for="accent3">Color Acento 3</label>
+        <input id="accent3" name="accent3" type="color" value={card?.theme.accent3 ?? '#e63946'} />
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2>Botones de Contacto</h2>
+    <div class="repeat-list" id="contacts-list">
+      {contacts.map((c) => (
+        <div class="repeat-row">
+          <select name="contact_type">
+            <option value="whatsapp" selected={c.type === 'whatsapp'}>WhatsApp</option>
+            <option value="phone" selected={c.type === 'phone'}>Teléfono</option>
+            <option value="email" selected={c.type === 'email'}>Email</option>
+            <option value="location" selected={c.type === 'location'}>Ubicación</option>
+            <option value="website" selected={c.type === 'website'}>Sitio Web</option>
+          </select>
+          <input name="contact_label" type="text" placeholder="Etiqueta" value={c.label} />
+          <input name="contact_value" type="text" placeholder="Valor visible" value={c.value} />
+          <input name="contact_href" type="text" placeholder="URL (https://wa.me/...)" value={c.href ?? ''} />
+          <select name="contact_action">
+            <option value="link" selected={c.action === 'link'}>Abrir link</option>
+            <option value="copy" selected={c.action === 'copy'}>Copiar</option>
+          </select>
+          <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+        </div>
+      ))}
+    </div>
+    <button type="button" class="btn btn--sm" id="add-contact-btn">+ Agregar contacto</button>
+  </div>
+
+  <div class="form-section">
+    <h2>Redes Sociales</h2>
+    <div class="repeat-list" id="socials-list">
+      {socials.map((s) => (
+        <div class="repeat-row repeat-row--social">
+          <select name="social_platform">
+            <option value="instagram" selected={s.platform === 'instagram'}>Instagram</option>
+            <option value="linkedin" selected={s.platform === 'linkedin'}>LinkedIn</option>
+            <option value="github" selected={s.platform === 'github'}>GitHub</option>
+            <option value="behance" selected={s.platform === 'behance'}>Behance</option>
+            <option value="dribbble" selected={s.platform === 'dribbble'}>Dribbble</option>
+            <option value="x" selected={s.platform === 'x'}>X / Twitter</option>
+            <option value="youtube" selected={s.platform === 'youtube'}>YouTube</option>
+            <option value="tiktok" selected={s.platform === 'tiktok'}>TikTok</option>
+            <option value="web" selected={s.platform === 'web'}>Web</option>
+          </select>
+          <input name="social_url" type="url" placeholder="https://..." value={s.url} />
+          <input name="social_label" type="text" placeholder="Etiqueta (opcional)" value={s.label ?? ''} />
+          <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+        </div>
+      ))}
+    </div>
+    <button type="button" class="btn btn--sm" id="add-social-btn">+ Agregar red social</button>
+  </div>
+
+  <div class="form-section">
+    <h2>Datos vCard (.vcf) y Marca</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label for="vcard_phone">Teléfono vCard</label>
+        <input id="vcard_phone" name="vcard_phone" type="text" value={card?.vcard.phone ?? ''} />
+      </div>
+      <div class="field">
+        <label for="vcard_email">Email vCard</label>
+        <input id="vcard_email" name="vcard_email" type="email" value={card?.vcard.email ?? ''} />
+      </div>
+      <div class="field">
+        <label for="vcard_org">Organización vCard</label>
+        <input id="vcard_org" name="vcard_org" type="text" value={card?.vcard.organization ?? ''} />
+      </div>
+      <div class="field">
+        <label for="vcard_title">Cargo vCard</label>
+        <input id="vcard_title" name="vcard_title" type="text" value={card?.vcard.title ?? ''} />
+      </div>
+      <div class="field">
+        <label for="vcard_website">Sitio Web vCard</label>
+        <input id="vcard_website" name="vcard_website" type="text" value={card?.vcard.website ?? ''} />
+      </div>
+      <div class="field">
+        <label for="vcard_address">Dirección vCard</label>
+        <input id="vcard_address" name="vcard_address" type="text" value={card?.vcard.address ?? ''} />
+      </div>
+      <div class="field">
+        <label for="brandName">Marca en Footer</label>
+        <input id="brandName" name="brandName" type="text" value={card?.brandName ?? 'CardPro.cl'} />
+      </div>
+      <div class="field">
+        <label for="brandYear">Año en Footer</label>
+        <input id="brandYear" name="brandYear" type="number" value={card?.brandYear ?? 2026} />
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+      <input type="checkbox" name="isActive" checked={card ? card.isActive : true} />
+      <span>Tarjeta activa y visible públicamente</span>
+    </label>
+
+    <div class="admin-actions">
+      <a class="btn" href="/admin">Cancelar</a>
+      <button type="submit" class="btn btn--primary">{submitLabel}</button>
+    </div>
+  </div>
+</form>
+
+<template id="contact-row-tpl">
+  <div class="repeat-row">
+    <select name="contact_type">
+      <option value="whatsapp">WhatsApp</option>
+      <option value="phone">Teléfono</option>
+      <option value="email">Email</option>
+      <option value="location">Ubicación</option>
+      <option value="website">Sitio Web</option>
+    </select>
+    <input name="contact_label" type="text" placeholder="Etiqueta" />
+    <input name="contact_value" type="text" placeholder="Valor visible" />
+    <input name="contact_href" type="text" placeholder="URL (https://wa.me/...)" />
+    <select name="contact_action">
+      <option value="link">Abrir link</option>
+      <option value="copy">Copiar</option>
+    </select>
+    <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+  </div>
+</template>
+
+<template id="social-row-tpl">
+  <div class="repeat-row repeat-row--social">
+    <select name="social_platform">
+      <option value="instagram">Instagram</option>
+      <option value="linkedin">LinkedIn</option>
+      <option value="github">GitHub</option>
+      <option value="behance">Behance</option>
+      <option value="dribbble">Dribbble</option>
+      <option value="x">X / Twitter</option>
+      <option value="youtube">YouTube</option>
+      <option value="tiktok">TikTok</option>
+      <option value="web">Web</option>
+    </select>
+    <input name="social_url" type="url" placeholder="https://..." />
+    <input name="social_label" type="text" placeholder="Etiqueta (opcional)" />
+    <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+  </div>
+</template>
+
+<script>
+  const contactsList = document.getElementById('contacts-list');
+  const socialsList = document.getElementById('socials-list');
+  const contactTpl = document.getElementById('contact-row-tpl') as HTMLTemplateElement | null;
+  const socialTpl = document.getElementById('social-row-tpl') as HTMLTemplateElement | null;
+
+  document.getElementById('add-contact-btn')?.addEventListener('click', () => {
+    if (contactsList && contactTpl) {
+      contactsList.appendChild(contactTpl.content.cloneNode(true));
+    }
+  });
+
+  document.getElementById('add-social-btn')?.addEventListener('click', () => {
+    if (socialsList && socialTpl) {
+      socialsList.appendChild(socialTpl.content.cloneNode(true));
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.classList.contains('remove-row-btn')) {
+      target.closest('.repeat-row')?.remove();
+    }
+  });
+
+  const avatarFile = document.getElementById('avatarFile') as HTMLInputElement | null;
+  const avatarUrl = document.getElementById('avatarUrl') as HTMLInputElement | null;
+  const avatarPreview = document.getElementById('avatarPreview') as HTMLImageElement | null;
+  const clearAvatarBtn = document.getElementById('clear-avatar-btn');
+
+  function updateAvatarPreview(src: string) {
+    if (!avatarPreview) return;
+    if (src) {
+      avatarPreview.src = src;
+      avatarPreview.style.display = 'block';
+    } else {
+      avatarPreview.removeAttribute('src');
+      avatarPreview.style.display = 'none';
+    }
+  }
+
+  avatarFile?.addEventListener('change', () => {
+    const file = avatarFile.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 400;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/webp', 0.85);
+        if (avatarUrl) avatarUrl.value = dataUrl;
+        updateAvatarPreview(dataUrl);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  avatarUrl?.addEventListener('input', () => {
+    updateAvatarPreview(avatarUrl.value.trim());
+  });
+
+  clearAvatarBtn?.addEventListener('click', () => {
+    if (avatarFile) avatarFile.value = '';
+    if (avatarUrl) avatarUrl.value = '';
+    updateAvatarPreview('');
+  });
+</script>

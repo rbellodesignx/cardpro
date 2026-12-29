@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS cards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  template TEXT NOT NULL DEFAULT 'lumen-dark',
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  initials TEXT,
+  avatar_url TEXT,
+  role TEXT NOT NULL,
+  company TEXT,
+  bio TEXT NOT NULL,
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  theme_json TEXT NOT NULL DEFAULT '{"accent":"#ff7a45","accent2":"#ffb347","accent3":"#e63946"}',
+  contacts_json TEXT NOT NULL DEFAULT '[]',
+  socials_json TEXT NOT NULL DEFAULT '[]',
+  vcard_json TEXT NOT NULL DEFAULT '{}',
+  brand_name TEXT NOT NULL DEFAULT 'CardPro.cl',
+  brand_year INTEGER NOT NULL DEFAULT 2026,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

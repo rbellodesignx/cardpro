@@ -1,0 +1,45 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminCardForm from '../../components/AdminCardForm.astro';
+import { isAuthenticated } from '../../lib/auth';
+import { createCard, getDb, normalizeSlug } from '../../lib/cards';
+import { parseCardForm } from '../../lib/form-parser';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const input = parseCardForm(form);
+  if (!normalizeSlug(input.slug)) {
+    error = 'El slug es obligatorio (ej: juanito-perez).';
+  } else {
+    try {
+      const db = getDb(Astro.locals);
+      await createCard(db, input);
+      return Astro.redirect('/admin');
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'No se pudo guardar la tarjeta.';
+    }
+  }
+}
+---
+
+<AdminLayout title="Nueva Tarjeta">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <h1>Nueva Tarjeta</h1>
+        <span>Admin</span>
+      </div>
+      <div class="admin-actions">
+        <a class="btn" href="/admin">Volver al listado</a>
+      </div>
+    </header>
+
+    <AdminCardForm submitLabel="Crear Tarjeta" error={error} />
+  </div>
+</AdminLayout>

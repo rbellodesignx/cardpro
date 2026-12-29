@@ -716,3 +716,95 @@ body {
     max-width: 400px;
   }
 }
+
+/* === Plantilla 2: Minimal Light === */
+.tpl-minimal-light {
+  --bg-0: #f4f1ea;
+  --bg-1: #ffffff;
+  --bg-2: #ebe6dc;
+  --fg: #18181b;
+  --muted: #71717a;
+  --border: rgba(24, 24, 27, 0.1);
+}
+
+.tpl-minimal-light .stage {
+  background:
+    radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+    linear-gradient(180deg, #f8f6f1 0%, #ede9df 100%);
+}
+
+.tpl-minimal-light .blobs,
+.tpl-minimal-light .grain,
+.tpl-minimal-light .card::after {
+  display: none;
+}
+
+.tpl-minimal-light .card {
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  box-shadow: 0 24px 60px -20px rgba(24, 24, 27, 0.14);
+}
+
+.tpl-minimal-light .name {
+  background: none;
+  -webkit-text-fill-color: #18181b;
+  color: #18181b;
+}
+
+.tpl-minimal-light .name .italic {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+}
+
+.tpl-minimal-light .bio {
+  color: #52525b;
+}
+
+.tpl-minimal-light .tag,
+.tpl-minimal-light .contact-btn,
+.tpl-minimal-light .social-btn,
+.tpl-minimal-light .btn-qr {
+  background: #faf9f6;
+  color: #18181b;
+}
+
+.tpl-minimal-light .avatar-inner {
+  background: #f4f1ea;
+  color: #18181b;
+}
+
+/* === Plantilla 3: Corporate Pro === */
+.tpl-corporate-pro .stage {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 55%),
+    linear-gradient(180deg, #070b14 0%, #0f172a 100%);
+}
+
+.tpl-corporate-pro .blobs {
+  opacity: 0.45;
+}
+
+.tpl-corporate-pro .card {
+  border-radius: 22px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 30px 70px -20px rgba(2, 6, 23, 0.85);
+}
+
+.tpl-corporate-pro .card::before {
+  height: 5px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+}
+
+.tpl-corporate-pro .card::after {
+  display: none;
+}
+
+.tpl-corporate-pro .avatar {
+  border-radius: 20px;
+}
+
+.tpl-corporate-pro .avatar-inner,
+.tpl-corporate-pro .ring {
+  border-radius: 17px;
+}

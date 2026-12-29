@@ -1,13 +1,15 @@
 # build output
 dist/
 .astro/
+.wrangler/
 
 # dependencies
 node_modules/
 
-# environment variables
+# environment variables & local secrets
 .env
 .env.*
+.dev.vars
 !.env.example
 
 # logs
@@ -19,3 +21,9 @@ Thumbs.db
 
 # legacy backup
 _legacy/
+
+worker-configuration.d.ts
+
+.dev.vars*
+!.dev.vars.example
+.cloudflare/
