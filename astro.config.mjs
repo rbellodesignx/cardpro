@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://cardpro.cl',
+  site: 'https://cardpro.rbellodesign.workers.dev',
   output: 'static',
 });
