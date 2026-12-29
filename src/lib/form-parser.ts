@@ -115,7 +115,7 @@ export function parseCardForm(form: FormData): CardInput {
       address: capitalizeSentence(str(form, 'vcard_address')) || undefined,
     },
     brandName: str(form, 'brandName', 'CardPro.cl'),
-    brandYear: Number(str(form, 'brandYear', '2026')) || 2026,
+    brandYear: Number(str(form, 'brandYear', '2027')) || 2027,
     isActive: form.get('isActive') === 'on',
   };
 }

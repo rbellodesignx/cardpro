@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS cards (
   socials_json TEXT NOT NULL DEFAULT '[]',
   vcard_json TEXT NOT NULL DEFAULT '{}',
   brand_name TEXT NOT NULL DEFAULT 'CardPro.cl',
-  brand_year INTEGER NOT NULL DEFAULT 2026,
+  brand_year INTEGER NOT NULL DEFAULT 2027,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))

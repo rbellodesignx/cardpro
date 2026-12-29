@@ -228,7 +228,7 @@ function mapRow(row: RawCardRow): CardRecord {
     socials: safeJson<CardSocial[]>(row.socials_json, []),
     vcard: safeJson<CardVCard>(row.vcard_json, {}),
     brandName: row.brand_name || 'CardPro.cl',
-    brandYear: row.brand_year || 2026,
+    brandYear: row.brand_year || 2027,
     isActive: row.is_active === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
