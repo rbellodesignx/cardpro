@@ -22,7 +22,7 @@ export interface TemplateOption {
 export const TEMPLATES: TemplateOption[] = [
   {
     id: 'lumen-dark',
-    name: 'Lumen Dark',
+    name: 'Lumen',
     description: 'Glassmorphism oscuro atmosférico con acentos cálidos',
     defaultMode: 'dark',
     previewBg: 'linear-gradient(135deg, #16131d 0%, #2a1814 100%)',
@@ -32,7 +32,7 @@ export const TEMPLATES: TemplateOption[] = [
   },
   {
     id: 'minimal-light',
-    name: 'Minimal Light',
+    name: 'Minimal',
     description: 'Editorial claro y limpio, ideal para profesionales',
     defaultMode: 'light',
     previewBg: 'linear-gradient(135deg, #f8f6f1 0%, #e7e1d4 100%)',
@@ -42,7 +42,7 @@ export const TEMPLATES: TemplateOption[] = [
   },
   {
     id: 'corporate-pro',
-    name: 'Corporate Pro',
+    name: 'Corporate',
     description: 'Ejecutivo azul marino con barra superior de marca',
     defaultMode: 'dark',
     previewBg: 'linear-gradient(135deg, #070b14 0%, #0f2140 100%)',
@@ -52,7 +52,7 @@ export const TEMPLATES: TemplateOption[] = [
   },
   {
     id: 'emerald-glass',
-    name: 'Emerald Glass',
+    name: 'Emerald',
     description: 'Bosque esmeralda profundo con reflejos menta',
     defaultMode: 'dark',
     previewBg: 'linear-gradient(135deg, #051812 0%, #0c3528 100%)',
@@ -62,7 +62,7 @@ export const TEMPLATES: TemplateOption[] = [
   },
   {
     id: 'sunset-gradient',
-    name: 'Sunset Editorial',
+    name: 'Sunset',
     description: 'Atardecer violeta y coral con contraste vibrante',
     defaultMode: 'dark',
     previewBg: 'linear-gradient(135deg, #1e1028 0%, #4a153b 100%)',
@@ -72,7 +72,7 @@ export const TEMPLATES: TemplateOption[] = [
   },
   {
     id: 'monochrome-ink',
-    name: 'Monochrome Ink',
+    name: 'Monochrome',
     description: 'Alto contraste blanco y negro estilo revista',
     defaultMode: 'light',
     previewBg: 'linear-gradient(135deg, #ffffff 0%, #e4e4e7 100%)',

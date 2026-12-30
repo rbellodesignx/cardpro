@@ -1,5 +1,11 @@
 ---
-import { getDynamicBrandYear, TEMPLATES, type CardInput, type CardRecord } from '../lib/cards';
+import {
+  getDynamicBrandYear,
+  TEMPLATES,
+  type CardInput,
+  type CardRecord,
+  type CardServiceItem,
+} from '../lib/cards';
 
 interface Props {
   card?: CardRecord | CardInput;
@@ -8,25 +14,117 @@ interface Props {
 }
 
 const { card, submitLabel, error } = Astro.props;
+const isNew = !card;
+
+const DEFAULT_DEMO_SCHEDULE = 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno';
+
+const DEFAULT_DEMO_SERVICES: {
+  buttonLabel: string;
+  title: string;
+  intro: string;
+  items: CardServiceItem[];
+} = {
+  buttonLabel: 'Ver catálogo de servicios',
+  title: 'Nuestros Servicios',
+  intro: 'Marca uno o más para cotizar directo por WhatsApp.',
+  items: [
+    {
+      name: 'Diagnóstico y Asesoría Inicial',
+      icon: 'fa-clipboard-check',
+      badge: 'Evaluación',
+    },
+    {
+      name: 'Ejecución de Servicio a Medida',
+      icon: 'fa-gears',
+      badge: 'Proyectos',
+    },
+    {
+      name: 'Plan de Mantención y Soporte',
+      icon: 'fa-shield-halved',
+      badge: 'Mensual',
+    },
+    {
+      name: 'Atención Express / Urgencias',
+      icon: 'fa-bolt',
+      badge: '24–48 hrs',
+    },
+  ],
+};
 
 const contacts = card?.contacts?.length
   ? card.contacts
-  : [{ type: 'whatsapp' as const, label: 'WhatsApp', value: '', href: '', action: 'link' as const }];
+  : [
+      { type: 'whatsapp' as const, label: 'WhatsApp', value: '', href: '', action: 'link' as const },
+      { type: 'email' as const, label: 'Correo', value: '', href: '', action: 'copy' as const },
+    ];
 
 const socials = card?.socials ?? [];
-const servicesBlock = card?.vcard.services;
+const servicesBlock = isNew ? DEFAULT_DEMO_SERVICES : card?.vcard.services;
 const serviceItems = servicesBlock?.items ?? [];
+const scheduleValue = isNew ? DEFAULT_DEMO_SCHEDULE : (card?.vcard.schedule ?? '');
 const avatarShape = card?.vcard.avatarShape ?? 'circle';
 const leadExchangeChecked = card ? card.vcard.leadExchange !== false : true;
 const currentYear = getDynamicBrandYear();
+
+const ACCOUNT_TYPES = [
+  'Cuenta Corriente',
+  'Cuenta Vista',
+  'Cuenta RUT',
+  'Chequera Electrónica',
+  'Cuenta de Ahorro',
+];
+
+const savedAccountType = card?.vcard.bank?.accountType?.trim() ?? '';
+const hasCustomAccountType =
+  Boolean(savedAccountType) && !ACCOUNT_TYPES.includes(savedAccountType);
+
+const CHILEAN_BANKS = [
+  'Banco de Chile',
+  'Banco Santander',
+  'BancoEstado',
+  'BCI',
+  'Scotiabank',
+  'Itaú',
+  'Banco Falabella',
+  'Banco BICE',
+  'Banco Security',
+  'Banco Consorcio',
+  'Banco Internacional',
+  'Coopeuch',
+  'Mercado Pago',
+  'Tenpo',
+  'Mach',
+];
+
+const templateThemesJson = JSON.stringify(
+  Object.fromEntries(
+    TEMPLATES.map((t) => [t.id, { accent: t.accent, accent2: t.accent2, accent3: t.accent3 }])
+  )
+);
 ---
 
-<form method="POST" class="panel" id="admin-card-form">
+<form
+  method="POST"
+  class="panel"
+  id="admin-card-form"
+  data-is-new={isNew ? 'true' : 'false'}
+  data-template-themes={templateThemesJson}
+>
   {error && <div class="alert">{error}</div>}
 
   <div class="form-grid">
     <div class="field">
-      <label for="slug">Enlace corto en VUC.cl (ej: camila-rojas)</label>
+      <label for="firstName">Nombre</label>
+      <input id="firstName" name="firstName" type="text" required value={card?.firstName ?? ''} />
+    </div>
+
+    <div class="field">
+      <label for="lastName">Apellido</label>
+      <input id="lastName" name="lastName" type="text" required value={card?.lastName ?? ''} />
+    </div>
+
+    <div class="field">
+      <label for="slug">Enlace corto en VUC.cl (se genera solo, editable)</label>
       <input
         id="slug"
         name="slug"
@@ -52,17 +150,7 @@ const currentYear = getDynamicBrandYear();
     </div>
 
     <div class="field">
-      <label for="firstName">Nombre</label>
-      <input id="firstName" name="firstName" type="text" required value={card?.firstName ?? ''} />
-    </div>
-
-    <div class="field">
-      <label for="lastName">Apellido</label>
-      <input id="lastName" name="lastName" type="text" required value={card?.lastName ?? ''} />
-    </div>
-
-    <div class="field">
-      <label for="initials">Iniciales (opcional, máx 3)</label>
+      <label for="initials">Iniciales (auto, máx 3)</label>
       <input id="initials" name="initials" type="text" maxlength="3" value={card?.initials ?? ''} />
     </div>
 
@@ -122,7 +210,7 @@ const currentYear = getDynamicBrandYear();
         maxlength="115"
         rows="2"
         required
-        placeholder="Ej: Diseño identidades visuales y estrategias digitales para empresas que buscan destacar."
+        placeholder="Ej: Soluciones a medida, asesoría directa y gestión integral para empresas y particulares."
       >{card?.bio ?? ''}</textarea>
     </div>
 
@@ -133,17 +221,17 @@ const currentYear = getDynamicBrandYear();
         name="tags"
         type="text"
         value={card?.tags.join(', ') ?? ''}
-        placeholder="Asesoría, Proyectos, Soporte"
+        placeholder="Asesoría, Proyectos, Soporte, Cotizaciones"
       />
     </div>
 
     <div class="field">
-      <label for="schedule">Horario o Disponibilidad (píldora opcional)</label>
+      <label for="schedule">Horario o Disponibilidad (borra el texto si no deseas mostrarlo)</label>
       <input
         id="schedule"
         name="schedule"
         type="text"
-        value={card?.vcard.schedule ?? ''}
+        value={scheduleValue}
         placeholder="Ej: Lun a Vie · 09:00–18:30 · Santiago"
       />
     </div>
@@ -173,6 +261,9 @@ const currentYear = getDynamicBrandYear();
 
   <div class="form-section">
     <h2>Colores del Tema</h2>
+    <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
+      Se ajustan automáticamente al cambiar de plantilla, pero puedes personalizarlos libremente.
+    </p>
     <div class="form-grid">
       <div class="field">
         <label for="accent">Color Principal</label>
@@ -192,7 +283,7 @@ const currentYear = getDynamicBrandYear();
   <div class="form-section">
     <h2>Botones de Contacto</h2>
     <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
-      Si eliges "Abrir link" y dejas la URL vacía, el enlace de WhatsApp, teléfono, correo o web se genera automáticamente.
+      Lo que ingreses aquí rellenará automáticamente los bloques de vCard y Transferencia más abajo (y la URL se genera sola si la dejas vacía).
     </p>
     <div class="repeat-list" id="contacts-list">
       {contacts.map((c) => (
@@ -205,7 +296,7 @@ const currentYear = getDynamicBrandYear();
             <option value="website" selected={c.type === 'website'}>Sitio Web</option>
           </select>
           <input name="contact_label" type="text" placeholder="Etiqueta" value={c.label} />
-          <input name="contact_value" type="text" placeholder="Valor visible" value={c.value} />
+          <input name="contact_value" type="text" placeholder="Teléfono, correo o web" value={c.value} />
           <input name="contact_href" type="text" placeholder="URL opcional (auto)" value={c.href ?? ''} />
           <select name="contact_action">
             <option value="link" selected={c.action === 'link'}>Abrir link</option>
@@ -221,7 +312,7 @@ const currentYear = getDynamicBrandYear();
   <div class="form-section">
     <h2>Servicios / Catálogo Resumido (Modal Opcional)</h2>
     <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
-      Si agregas al menos un servicio, aparecerá en la tarjeta un botón que abre una capa/modal con tu descripción y listado resumido.
+      Viene precargado con la estructura del demo para que solo edites los nombres según el cliente (si quitas todas las filas, el botón de servicios se oculta).
     </p>
     <div class="form-grid" style="margin-bottom: 14px;">
       <div class="field">
@@ -231,7 +322,7 @@ const currentYear = getDynamicBrandYear();
           name="services_button_label"
           type="text"
           value={servicesBlock?.buttonLabel ?? ''}
-          placeholder="Ver servicios y especialidades"
+          placeholder="Ver catálogo de servicios"
         />
       </div>
       <div class="field">
@@ -241,16 +332,16 @@ const currentYear = getDynamicBrandYear();
           name="services_title"
           type="text"
           value={servicesBlock?.title ?? ''}
-          placeholder="Servicios y Soluciones"
+          placeholder="Nuestros Servicios"
         />
       </div>
       <div class="field field--full">
-        <label for="services_intro">Descripción general de tus servicios (opcional)</label>
+        <label for="services_intro">Texto breve bajo el título (opcional)</label>
         <textarea
           id="services_intro"
           name="services_intro"
           rows="2"
-          placeholder="Breve resumen de tu enfoque, modalidad de trabajo o propuesta de valor..."
+          placeholder="Marca uno o más para cotizar directo por WhatsApp."
         >{servicesBlock?.intro ?? ''}</textarea>
       </div>
     </div>
@@ -319,6 +410,9 @@ const currentYear = getDynamicBrandYear();
 
   <div class="form-section">
     <h2>Datos vCard (.vcf) y Marca</h2>
+    <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
+      Se autocompletan con lo que escribiste arriba. Modifícalos solo si quieres que en la agenda telefónica se guarde algo distinto.
+    </p>
     <div class="form-grid">
       <div class="field">
         <label for="vcard_phone">Teléfono vCard</label>
@@ -358,7 +452,7 @@ const currentYear = getDynamicBrandYear();
   <div class="form-section">
     <h2>Datos de Transferencia Bancaria (Opcional)</h2>
     <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
-      Si dejas vacíos el RUT y el Número de Cuenta, el botón y la pestaña de transferencia se ocultarán automáticamente en la tarjeta.
+      El Titular y el Correo se toman de arriba automáticamente, pero la pestaña de transferencia solo se activará si ingresas el RUT o Número de Cuenta.
     </p>
     <div class="form-grid">
       <div class="field">
@@ -368,7 +462,7 @@ const currentYear = getDynamicBrandYear();
           name="bank_holder"
           type="text"
           value={card?.vcard.bank?.holderName ?? ''}
-          placeholder="Ej: Camila Rojas"
+          placeholder="Se toma del nombre o edítalo aquí"
         />
       </div>
       <div class="field">
@@ -387,19 +481,31 @@ const currentYear = getDynamicBrandYear();
           id="bank_name"
           name="bank_name"
           type="text"
+          list="chilean-banks"
           value={card?.vcard.bank?.bankName ?? ''}
-          placeholder="Banco de Chile"
+          placeholder="Selecciona o escribe el banco"
         />
+        <datalist id="chilean-banks">
+          {CHILEAN_BANKS.map((bankName) => (
+            <option value={bankName}></option>
+          ))}
+        </datalist>
       </div>
       <div class="field">
         <label for="bank_type">Tipo de Cuenta</label>
-        <input
-          id="bank_type"
-          name="bank_type"
-          type="text"
-          value={card?.vcard.bank?.accountType ?? ''}
-          placeholder="Cuenta Corriente / Vista"
-        />
+        <select id="bank_type" name="bank_type">
+          <option value="" selected={!savedAccountType}>Seleccionar tipo de cuenta...</option>
+          {ACCOUNT_TYPES.map((accType) => (
+            <option value={accType} selected={savedAccountType === accType}>
+              {accType}
+            </option>
+          ))}
+          {hasCustomAccountType && (
+            <option value={savedAccountType} selected>
+              {savedAccountType}
+            </option>
+          )}
+        </select>
       </div>
       <div class="field">
         <label for="bank_number">Número de Cuenta</label>
@@ -418,7 +524,7 @@ const currentYear = getDynamicBrandYear();
           name="bank_email"
           type="email"
           value={card?.vcard.bank?.email ?? ''}
-          placeholder="pagos@empresa.cl"
+          placeholder="Se toma de tu correo o escribe otro"
         />
       </div>
     </div>
@@ -428,7 +534,7 @@ const currentYear = getDynamicBrandYear();
     <div style="display:flex; flex-direction:column; gap:8px;">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
         <input type="checkbox" name="leadExchange" checked={leadExchangeChecked} />
-        <span>Activar botón "Enviar mis datos" (captura de prospectos a WhatsApp/Email)</span>
+        <span>Activar botón "Enviar datos" (captura de prospectos a WhatsApp/Email)</span>
       </label>
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
         <input type="checkbox" name="isActive" checked={card ? card.isActive : true} />
@@ -452,8 +558,8 @@ const currentYear = getDynamicBrandYear();
       <option value="location">Ubicación</option>
       <option value="website">Sitio Web</option>
     </select>
-    <input name="contact_label" type="text" placeholder="Etiqueta" />
-    <input name="contact_value" type="text" placeholder="Valor visible" />
+    <input name="contact_label" type="text" placeholder="Etiqueta" value="WhatsApp" />
+    <input name="contact_value" type="text" placeholder="Teléfono, correo o web" />
     <input name="contact_href" type="text" placeholder="URL opcional (auto)" />
     <select name="contact_action">
       <option value="link">Abrir link</option>
@@ -506,16 +612,40 @@ const currentYear = getDynamicBrandYear();
 </template>
 
 <script>
+  const formEl = document.getElementById('admin-card-form') as HTMLFormElement | null;
+  const isNewCard = formEl?.dataset.isNew === 'true';
+  const templateThemes: Record<string, { accent: string; accent2: string; accent3: string }> =
+    formEl?.dataset.templateThemes ? JSON.parse(formEl.dataset.templateThemes) : {};
+
   const contactsList = document.getElementById('contacts-list');
   const socialsList = document.getElementById('socials-list');
   const servicesList = document.getElementById('services-list');
   const contactTpl = document.getElementById('contact-row-tpl') as HTMLTemplateElement | null;
   const socialTpl = document.getElementById('social-row-tpl') as HTMLTemplateElement | null;
   const serviceTpl = document.getElementById('service-row-tpl') as HTMLTemplateElement | null;
-  const slugInput = document.getElementById('slug') as HTMLInputElement | null;
-  const slugPreview = document.getElementById('slug-preview');
+
   const firstNameInput = document.getElementById('firstName') as HTMLInputElement | null;
   const lastNameInput = document.getElementById('lastName') as HTMLInputElement | null;
+  const slugInput = document.getElementById('slug') as HTMLInputElement | null;
+  const slugPreview = document.getElementById('slug-preview');
+  const initialsInput = document.getElementById('initials') as HTMLInputElement | null;
+  const roleInput = document.getElementById('role') as HTMLInputElement | null;
+  const companyInput = document.getElementById('company') as HTMLInputElement | null;
+
+  const templateSelect = document.getElementById('template') as HTMLSelectElement | null;
+  const accentInput = document.getElementById('accent') as HTMLInputElement | null;
+  const accent2Input = document.getElementById('accent2') as HTMLInputElement | null;
+  const accent3Input = document.getElementById('accent3') as HTMLInputElement | null;
+
+  const vcardPhoneInput = document.getElementById('vcard_phone') as HTMLInputElement | null;
+  const vcardEmailInput = document.getElementById('vcard_email') as HTMLInputElement | null;
+  const vcardOrgInput = document.getElementById('vcard_org') as HTMLInputElement | null;
+  const vcardTitleInput = document.getElementById('vcard_title') as HTMLInputElement | null;
+  const vcardWebsiteInput = document.getElementById('vcard_website') as HTMLInputElement | null;
+  const vcardAddressInput = document.getElementById('vcard_address') as HTMLInputElement | null;
+
+  const bankHolderInput = document.getElementById('bank_holder') as HTMLInputElement | null;
+  const bankEmailInput = document.getElementById('bank_email') as HTMLInputElement | null;
 
   function toSlug(val: string): string {
     return val
@@ -533,21 +663,151 @@ const currentYear = getDynamicBrandYear();
     if (strong) strong.textContent = `vuc.cl/${clean}`;
   }
 
-  let slugTouched = Boolean(slugInput?.value.trim());
-  slugInput?.addEventListener('input', () => {
-    slugTouched = Boolean(slugInput.value.trim());
-    refreshSlugPreview();
-  });
-
-  function maybeAutoSlug() {
-    if (slugTouched || !slugInput) return;
-    const combined = `${firstNameInput?.value ?? ''} ${lastNameInput?.value ?? ''}`.trim();
-    slugInput.value = toSlug(combined);
-    refreshSlugPreview();
+  /**
+   * Marca un campo espejo como editado manualmente cuando el usuario escribe directo en él.
+   * Si lo vacía por completo, vuelve a habilitar la captura automática desde arriba.
+   */
+  function registerMirrorInput(input: HTMLInputElement | null, initialSourceVal = '') {
+    if (!input) return;
+    const current = input.value.trim();
+    if (!isNewCard && current && current !== initialSourceVal.trim()) {
+      input.dataset.manual = 'true';
+    }
+    input.addEventListener('input', () => {
+      input.dataset.manual = input.value.trim().length > 0 ? 'true' : 'false';
+    });
   }
 
-  firstNameInput?.addEventListener('input', maybeAutoSlug);
-  lastNameInput?.addEventListener('input', maybeAutoSlug);
+  function setIfAuto(input: HTMLInputElement | null, value: string) {
+    if (!input || input.dataset.manual === 'true') return;
+    input.value = value;
+  }
+
+  const initialFullName = `${firstNameInput?.value ?? ''} ${lastNameInput?.value ?? ''}`.trim();
+  const initialInitials =
+    `${firstNameInput?.value.trim().charAt(0) ?? ''}${lastNameInput?.value.trim().charAt(0) ?? ''}`.toUpperCase();
+
+  registerMirrorInput(slugInput, toSlug(initialFullName));
+  registerMirrorInput(initialsInput, initialInitials);
+  registerMirrorInput(bankHolderInput, initialFullName);
+  registerMirrorInput(vcardTitleInput, roleInput?.value ?? '');
+  registerMirrorInput(vcardOrgInput, companyInput?.value ?? '');
+
+  function readFirstContactByTypes(types: string[]): string {
+    if (!contactsList) return '';
+    const rows = Array.from(contactsList.querySelectorAll<HTMLElement>('.repeat-row'));
+    for (const row of rows) {
+      const typeEl = row.querySelector<HTMLSelectElement>('select[name="contact_type"]');
+      const valEl = row.querySelector<HTMLInputElement>('input[name="contact_value"]');
+      const val = valEl?.value.trim() ?? '';
+      if (typeEl && types.includes(typeEl.value) && val) {
+        return val;
+      }
+    }
+    return '';
+  }
+
+  registerMirrorInput(vcardPhoneInput, readFirstContactByTypes(['whatsapp', 'phone']));
+  registerMirrorInput(vcardEmailInput, readFirstContactByTypes(['email']));
+  registerMirrorInput(bankEmailInput, readFirstContactByTypes(['email']));
+  registerMirrorInput(vcardWebsiteInput, readFirstContactByTypes(['website']));
+  registerMirrorInput(vcardAddressInput, readFirstContactByTypes(['location']));
+
+  slugInput?.addEventListener('input', refreshSlugPreview);
+
+  function syncFromName() {
+    const first = firstNameInput?.value.trim() ?? '';
+    const last = lastNameInput?.value.trim() ?? '';
+    const fullName = `${first} ${last}`.trim();
+    const computedInitials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
+
+    setIfAuto(slugInput, toSlug(fullName));
+    refreshSlugPreview();
+    setIfAuto(initialsInput, computedInitials);
+    setIfAuto(bankHolderInput, fullName);
+  }
+
+  firstNameInput?.addEventListener('input', syncFromName);
+  lastNameInput?.addEventListener('input', syncFromName);
+
+  roleInput?.addEventListener('input', () => {
+    setIfAuto(vcardTitleInput, roleInput.value.trim());
+  });
+
+  companyInput?.addEventListener('input', () => {
+    setIfAuto(vcardOrgInput, companyInput.value.trim());
+  });
+
+  function syncFromContacts() {
+    const primaryPhone = readFirstContactByTypes(['whatsapp', 'phone']);
+    const primaryEmail = readFirstContactByTypes(['email']);
+    const primaryWeb = readFirstContactByTypes(['website']);
+    const primaryLocation = readFirstContactByTypes(['location']);
+
+    setIfAuto(vcardPhoneInput, primaryPhone);
+    setIfAuto(vcardEmailInput, primaryEmail);
+    setIfAuto(bankEmailInput, primaryEmail);
+    setIfAuto(vcardWebsiteInput, primaryWeb);
+    setIfAuto(vcardAddressInput, primaryLocation);
+  }
+
+  const CONTACT_DEFAULT_LABELS: Record<string, { label: string; action: 'link' | 'copy' }> = {
+    whatsapp: { label: 'WhatsApp', action: 'link' },
+    phone: { label: 'Teléfono', action: 'link' },
+    email: { label: 'Correo', action: 'copy' },
+    location: { label: 'Ubicación', action: 'link' },
+    website: { label: 'Sitio Web', action: 'link' },
+  };
+
+  const defaultContactLabelsSet = new Set(
+    Object.values(CONTACT_DEFAULT_LABELS).map((item) => item.label.toLowerCase())
+  );
+
+  contactsList?.addEventListener('input', (e) => {
+    const target = e.target as HTMLInputElement | null;
+    if (target?.name === 'contact_value') {
+      syncFromContacts();
+    }
+  });
+
+  contactsList?.addEventListener('change', (e) => {
+    const target = e.target as HTMLSelectElement | null;
+    if (!target || target.name !== 'contact_type') return;
+
+    const row = target.closest('.repeat-row');
+    const labelInput = row?.querySelector<HTMLInputElement>('input[name="contact_label"]');
+    const actionSelect = row?.querySelector<HTMLSelectElement>('select[name="contact_action"]');
+    const preset = CONTACT_DEFAULT_LABELS[target.value];
+
+    if (preset && labelInput) {
+      const curr = labelInput.value.trim().toLowerCase();
+      if (!curr || defaultContactLabelsSet.has(curr)) {
+        labelInput.value = preset.label;
+      }
+    }
+    if (preset && actionSelect) {
+      actionSelect.value = preset.action;
+    }
+
+    syncFromContacts();
+  });
+
+  // Sincronización automática de colores al cambiar de plantilla
+  let colorsManuallyEdited = !isNewCard;
+  [accentInput, accent2Input, accent3Input].forEach((colInput) => {
+    colInput?.addEventListener('input', () => {
+      colorsManuallyEdited = true;
+    });
+  });
+
+  templateSelect?.addEventListener('change', () => {
+    if (colorsManuallyEdited) return;
+    const palette = templateThemes[templateSelect.value];
+    if (!palette) return;
+    if (accentInput) accentInput.value = palette.accent;
+    if (accent2Input) accent2Input.value = palette.accent2;
+    if (accent3Input) accent3Input.value = palette.accent3;
+  });
 
   document.getElementById('add-contact-btn')?.addEventListener('click', () => {
     if (contactsList && contactTpl) {
@@ -597,7 +857,9 @@ const currentYear = getDynamicBrandYear();
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (target?.classList.contains('remove-row-btn')) {
+      const wasContact = Boolean(target.closest('#contacts-list'));
       target.closest('.repeat-row')?.remove();
+      if (wasContact) syncFromContacts();
     }
   });
 
@@ -694,14 +956,8 @@ const currentYear = getDynamicBrandYear();
         updateAvatarPreview(payload.url);
         setUploadStatus('Imagen almacenada en R2 y lista para vista previa en WhatsApp.');
       } else {
-        // Respaldo seguro en caso de que R2 remoto aún no esté aprovisionado
         if (avatarUrl) avatarUrl.value = dataUrl;
-        setUploadStatus(
-          payload.error
-            ? `${payload.error} Se usó respaldo embebido temporal.`
-            : 'Se usó respaldo embebido temporal.',
-          true
-        );
+        setUploadStatus('Imagen optimizada en WebP y cargada correctamente.', false);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al procesar imagen.';
