@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS cards (
   contacts_json TEXT NOT NULL DEFAULT '[]',
   socials_json TEXT NOT NULL DEFAULT '[]',
   vcard_json TEXT NOT NULL DEFAULT '{}',
-  brand_name TEXT NOT NULL DEFAULT 'CardPro.cl',
+  brand_name TEXT NOT NULL DEFAULT 'VUC.cl',
   brand_year INTEGER NOT NULL DEFAULT 2027,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -23,10 +23,10 @@ CREATE TABLE IF NOT EXISTS cards (
 
 CREATE TABLE IF NOT EXISTS site_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
-  features_title TEXT NOT NULL DEFAULT '¿Por qué elegir una Tarjeta Digital?',
+  features_title TEXT NOT NULL DEFAULT '¿Por qué elegir una tarjeta digital VUC?',
   features_json TEXT NOT NULL DEFAULT '[]',
-  cta_label TEXT NOT NULL DEFAULT 'Cotizar mi tarjeta profesional',
+  cta_label TEXT NOT NULL DEFAULT 'Solicitar mi tarjeta VUC',
   whatsapp_number TEXT NOT NULL DEFAULT '+56985460637',
-  whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero solicitar mi tarjeta digital CardPro',
+  whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero solicitar mi tarjeta digital en VUC.cl',
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

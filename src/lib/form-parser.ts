@@ -1,14 +1,76 @@
 import {
+  getDynamicBrandYear,
   VALID_TEMPLATE_IDS,
+  type AvatarShape,
   type CardContact,
   type CardInput,
+  type CardServiceItem,
   type CardSocial,
   type CardTemplate,
 } from './cards';
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
 function str(form: FormData, key: string, fallback = ''): string {
   const val = form.get(key);
   return typeof val === 'string' ? val.trim() : fallback;
+}
+
+function sanitizeHexColor(raw: string, fallback: string): string {
+  return HEX_COLOR_RE.test(raw) ? raw.toLowerCase() : fallback;
+}
+
+function sanitizeUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/')) return trimmed;
+
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:')
+  ) {
+    return '';
+  }
+
+  if (
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
+    lower.startsWith('mailto:') ||
+    lower.startsWith('tel:')
+  ) {
+    return trimmed;
+  }
+
+  return `https://${trimmed}`;
+}
+
+function sanitizeAvatarUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/media/avatars/')) return trimmed;
+  if (trimmed.startsWith('data:image/')) return trimmed;
+  const safe = sanitizeUrl(trimmed);
+  return safe.startsWith('https://') || safe.startsWith('http://') ? safe : undefined;
+}
+
+function buildAutoContactHref(type: CardContact['type'], value: string): string {
+  if (type === 'whatsapp') {
+    const digits = value.replace(/[^\d]/g, '');
+    return digits ? `https://wa.me/${digits}` : '';
+  }
+  if (type === 'phone') {
+    const tel = value.replace(/[^\d+]/g, '');
+    return tel ? `tel:${tel}` : '';
+  }
+  if (type === 'email') {
+    return value.includes('@') ? `mailto:${value}` : '';
+  }
+  if (type === 'website') {
+    return sanitizeUrl(value);
+  }
+  return '';
 }
 
 function capitalizeWords(text: string): string {
@@ -57,13 +119,19 @@ export function parseCardForm(form: FormData): CardInput {
     const label = capitalizeWords(String(cLabels[i] ?? '').trim());
     if (!value || !label) continue;
     const type = String(cTypes[i] ?? 'phone') as CardContact['type'];
-    const href = String(cHrefs[i] ?? '').trim();
     const action = (String(cActions[i] ?? 'link') === 'copy' ? 'copy' : 'link') as 'copy' | 'link';
+    const rawHref = String(cHrefs[i] ?? '').trim();
+    const safeHref = rawHref
+      ? sanitizeUrl(rawHref)
+      : action === 'link'
+        ? buildAutoContactHref(type, value)
+        : '';
+
     contacts.push({
       type,
       label,
       value,
-      href: href || undefined,
+      href: safeHref || undefined,
       action,
     });
   }
@@ -74,19 +142,30 @@ export function parseCardForm(form: FormData): CardInput {
 
   const socials: CardSocial[] = [];
   for (let i = 0; i < sUrls.length; i++) {
-    const url = String(sUrls[i] ?? '').trim();
-    if (!url) continue;
+    const safeUrl = sanitizeUrl(String(sUrls[i] ?? ''));
+    if (!safeUrl) continue;
     const platform = String(sPlatforms[i] ?? 'web') as CardSocial['platform'];
     const label = capitalizeWords(String(sLabels[i] ?? '').trim());
     socials.push({
       platform,
-      url,
+      url: safeUrl,
       label: label || undefined,
     });
   }
 
+  const avatarShape: AvatarShape =
+    str(form, 'avatarShape') === 'square' ? 'square' : 'circle';
+  const schedule = capitalizeSentence(str(form, 'schedule'));
+  const bookingLabel = capitalizeSentence(str(form, 'booking_label'));
+  const bookingUrlRaw = str(form, 'booking_url');
+  const bookingUrl = bookingUrlRaw ? sanitizeUrl(bookingUrlRaw) : '';
+  const hasBooking = Boolean(bookingUrl);
+  const leadExchange = form.get('leadExchange') === 'on';
+
   const vcardOrg = capitalizeWords(str(form, 'vcard_org')) || company || undefined;
   const vcardTitle = capitalizeWords(str(form, 'vcard_title')) || role || undefined;
+  const vcardWebsiteRaw = str(form, 'vcard_website');
+  const vcardWebsite = vcardWebsiteRaw ? sanitizeUrl(vcardWebsiteRaw) : undefined;
 
   const bankHolder = capitalizeWords(str(form, 'bank_holder'));
   const bankRut = str(form, 'bank_rut').toUpperCase();
@@ -95,7 +174,29 @@ export function parseCardForm(form: FormData): CardInput {
   const bankNumber = str(form, 'bank_number');
   const bankEmail = str(form, 'bank_email');
 
-  const hasBank = Boolean(bankHolder || bankRut || bankName || bankType || bankNumber || bankEmail);
+  const hasBank = Boolean(bankRut || bankNumber);
+
+  const servicesButtonLabel = capitalizeSentence(str(form, 'services_button_label'));
+  const servicesTitle = capitalizeSentence(str(form, 'services_title'));
+  const servicesIntro = capitalizeSentence(str(form, 'services_intro'));
+  const serviceNames = form.getAll('service_name');
+  const serviceBadges = form.getAll('service_badge');
+  const serviceDescs = form.getAll('service_desc');
+
+  const serviceItems: CardServiceItem[] = [];
+  for (let i = 0; i < serviceNames.length; i++) {
+    const name = capitalizeSentence(String(serviceNames[i] ?? '').trim());
+    const description = capitalizeSentence(String(serviceDescs[i] ?? '').trim());
+    const badge = String(serviceBadges[i] ?? '').trim();
+    if (!name) continue;
+    serviceItems.push({
+      name,
+      description,
+      badge: badge || undefined,
+    });
+  }
+
+  const hasServices = serviceItems.length > 0;
 
   return {
     slug: str(form, 'slug'),
@@ -103,15 +204,15 @@ export function parseCardForm(form: FormData): CardInput {
     firstName,
     lastName,
     initials: initials || undefined,
-    avatarUrl: str(form, 'avatarUrl') || undefined,
+    avatarUrl: sanitizeAvatarUrl(str(form, 'avatarUrl')),
     role,
     company: company || undefined,
     bio,
     tags,
     theme: {
-      accent: str(form, 'accent', '#ff7a45'),
-      accent2: str(form, 'accent2', '#ffb347'),
-      accent3: str(form, 'accent3', '#e63946'),
+      accent: sanitizeHexColor(str(form, 'accent', '#ff7a45'), '#ff7a45'),
+      accent2: sanitizeHexColor(str(form, 'accent2', '#ffb347'), '#ffb347'),
+      accent3: sanitizeHexColor(str(form, 'accent3', '#e63946'), '#e63946'),
     },
     contacts,
     socials,
@@ -120,8 +221,17 @@ export function parseCardForm(form: FormData): CardInput {
       email: str(form, 'vcard_email') || undefined,
       organization: vcardOrg,
       title: vcardTitle,
-      website: str(form, 'vcard_website') || undefined,
+      website: vcardWebsite || undefined,
       address: capitalizeSentence(str(form, 'vcard_address')) || undefined,
+      avatarShape,
+      schedule: schedule || undefined,
+      booking: hasBooking
+        ? {
+            label: bookingLabel || 'Agendar hora',
+            url: bookingUrl,
+          }
+        : undefined,
+      leadExchange,
       bank: hasBank
         ? {
             holderName: bankHolder || undefined,
@@ -132,9 +242,17 @@ export function parseCardForm(form: FormData): CardInput {
             email: bankEmail || undefined,
           }
         : undefined,
+      services: hasServices
+        ? {
+            buttonLabel: servicesButtonLabel || undefined,
+            title: servicesTitle || undefined,
+            intro: servicesIntro || undefined,
+            items: serviceItems,
+          }
+        : undefined,
     },
-    brandName: str(form, 'brandName', 'CardPro.cl'),
-    brandYear: Number(str(form, 'brandYear', '2027')) || 2027,
+    brandName: str(form, 'brandName', 'VUC.cl'),
+    brandYear: getDynamicBrandYear(Number(str(form, 'brandYear'))),
     isActive: form.get('isActive') === 'on',
   };
 }

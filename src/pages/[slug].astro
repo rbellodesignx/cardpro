@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BusinessCard from '../components/BusinessCard.astro';
-import { getCardBySlug, getDb } from '../lib/cards';
+import { getCardBySlug, getDb, PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { resolveOgImageUrl } from '../lib/media';
 import '../styles/card.css';
 
 const { slug } = Astro.params;
@@ -16,17 +17,20 @@ if (!card || !card.isActive) {
   return new Response('Tarjeta no encontrada', { status: 404 });
 }
 
-Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 
-const fullName = `${card.firstName} ${card.lastName}`;
+const baseOrigin = Astro.url;
+const fullName = `${card.firstName} ${card.lastName}`.trim();
 const roleSummary = card.company ? `${card.role} en ${card.company}` : card.role;
-const publicUrl = new URL(`/${card.slug}`, Astro.site ?? Astro.url).toString();
+const publicUrl = new URL(`/${card.slug}`, baseOrigin).toString();
+const ogImage = resolveOgImageUrl(card.avatarUrl, baseOrigin);
 ---
 
 <BaseLayout
   title={`${fullName} · ${card.brandName}`}
   description={`${roleSummary} — ${card.bio}`}
   url={publicUrl}
+  image={ogImage}
   theme={card.theme}
 >
   <BusinessCard card={card} publicUrl={publicUrl} />

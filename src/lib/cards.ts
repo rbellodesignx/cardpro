@@ -84,6 +84,55 @@ export const TEMPLATES: TemplateOption[] = [
 
 export const VALID_TEMPLATE_IDS = TEMPLATES.map((t) => t.id);
 
+export const RESERVED_SLUGS = new Set([
+  'admin',
+  'api',
+  'assets',
+  'cdn',
+  'checkout',
+  'contacto',
+  'dashboard',
+  'demo',
+  'docs',
+  'edit',
+  'empresas',
+  'favicon-ico',
+  'favicon-svg',
+  'help',
+  'login',
+  'logout',
+  'media',
+  'mi-tarjeta',
+  'new',
+  'og-vuc-png',
+  'planes',
+  'pricing',
+  'privacy',
+  'register',
+  'robots-txt',
+  'settings',
+  'signin',
+  'signup',
+  'sitemap-xml',
+  'soporte',
+  'static',
+  'status',
+  'support',
+  'terms',
+  'vcard',
+  'vuc',
+  'webhook',
+  'www',
+]);
+
+export const PUBLIC_CACHE_CONTROL =
+  'public, max-age=30, s-maxage=300, stale-while-revalidate=86400';
+
+export function getDynamicBrandYear(storedYear?: number | null): number {
+  const autoYear = Math.max(2027, new Date().getFullYear());
+  return storedYear && storedYear > autoYear ? storedYear : autoYear;
+}
+
 export interface CardContact {
   type: 'phone' | 'whatsapp' | 'email' | 'location' | 'website';
   label: string;
@@ -123,6 +172,26 @@ export interface CardBank {
   email?: string;
 }
 
+export interface CardServiceItem {
+  name: string;
+  description: string;
+  badge?: string;
+}
+
+export interface CardServices {
+  buttonLabel?: string;
+  title?: string;
+  intro?: string;
+  items: CardServiceItem[];
+}
+
+export type AvatarShape = 'circle' | 'square';
+
+export interface CardBooking {
+  label: string;
+  url: string;
+}
+
 export interface CardVCard {
   phone?: string;
   email?: string;
@@ -130,7 +199,12 @@ export interface CardVCard {
   title?: string;
   website?: string;
   address?: string;
+  avatarShape?: AvatarShape;
+  schedule?: string;
+  booking?: CardBooking;
+  leadExchange?: boolean;
   bank?: CardBank;
+  services?: CardServices;
 }
 
 export interface CardRecord {
@@ -208,6 +282,14 @@ function safeJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+function normalizeLegacyBrand(rawBrand: string | null | undefined): string {
+  const trimmed = rawBrand?.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'cardpro.cl') {
+    return 'VUC.cl';
+  }
+  return trimmed;
+}
+
 function mapRow(row: RawCardRow): CardRecord {
   const tpl = (
     VALID_TEMPLATE_IDS.includes(row.template as CardTemplate) ? row.template : 'lumen-dark'
@@ -237,46 +319,53 @@ function mapRow(row: RawCardRow): CardRecord {
     contacts: safeJson<CardContact[]>(row.contacts_json, []),
     socials: safeJson<CardSocial[]>(row.socials_json, []),
     vcard: safeJson<CardVCard>(row.vcard_json, {}),
-    brandName: row.brand_name || 'CardPro.cl',
-    brandYear: row.brand_year || 2027,
+    brandName: normalizeLegacyBrand(row.brand_name),
+    brandYear: getDynamicBrandYear(row.brand_year),
     isActive: row.is_active === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-let schemaReady: Promise<void> | null = null;
+async function initCardsTable(db: D1Database): Promise<void> {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug TEXT NOT NULL UNIQUE,
+        template TEXT NOT NULL DEFAULT 'lumen-dark',
+        first_name TEXT NOT NULL,
+        last_name TEXT NOT NULL,
+        initials TEXT,
+        avatar_url TEXT,
+        role TEXT NOT NULL,
+        company TEXT,
+        bio TEXT NOT NULL,
+        tags_json TEXT NOT NULL DEFAULT '[]',
+        theme_json TEXT NOT NULL DEFAULT '{"accent":"#ff7a45","accent2":"#ffb347","accent3":"#e63946"}',
+        contacts_json TEXT NOT NULL DEFAULT '[]',
+        socials_json TEXT NOT NULL DEFAULT '[]',
+        vcard_json TEXT NOT NULL DEFAULT '{}',
+        brand_name TEXT NOT NULL DEFAULT 'VUC.cl',
+        brand_year INTEGER NOT NULL DEFAULT 2027,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+}
 
-export async function ensureSchema(db: D1Database): Promise<void> {
-  if (!schemaReady) {
-    schemaReady = (async () => {
-      await db.prepare(
-        `CREATE TABLE IF NOT EXISTS cards (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          slug TEXT NOT NULL UNIQUE,
-          template TEXT NOT NULL DEFAULT 'lumen-dark',
-          first_name TEXT NOT NULL,
-          last_name TEXT NOT NULL,
-          initials TEXT,
-          avatar_url TEXT,
-          role TEXT NOT NULL,
-          company TEXT,
-          bio TEXT NOT NULL,
-          tags_json TEXT NOT NULL DEFAULT '[]',
-          theme_json TEXT NOT NULL DEFAULT '{"accent":"#ff7a45","accent2":"#ffb347","accent3":"#e63946"}',
-          contacts_json TEXT NOT NULL DEFAULT '[]',
-          socials_json TEXT NOT NULL DEFAULT '[]',
-          vcard_json TEXT NOT NULL DEFAULT '{}',
-          brand_name TEXT NOT NULL DEFAULT 'CardPro.cl',
-          brand_year INTEGER NOT NULL DEFAULT 2026,
-          is_active INTEGER NOT NULL DEFAULT 1,
-          created_at TEXT NOT NULL DEFAULT (datetime('now')),
-          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-        )`
-      ).run();
-    })();
+async function withCardsTable<T>(db: D1Database, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('no such table')) {
+      await initCardsTable(db);
+      return fn();
+    }
+    throw error;
   }
-  return schemaReady;
 }
 
 export function getDb(_locals?: App.Locals): D1Database {
@@ -296,109 +385,171 @@ export function normalizeSlug(raw: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+export type SlugValidationResult =
+  | { ok: true; slug: string }
+  | { ok: false; error: string };
+
+export async function validateCardSlug(
+  db: D1Database,
+  rawSlug: string,
+  excludeId?: number
+): Promise<SlugValidationResult> {
+  const slug = normalizeSlug(rawSlug);
+
+  if (!slug || slug.length < 2) {
+    return {
+      ok: false,
+      error: 'El slug debe tener al menos 2 caracteres válidos (ej: camila-rojas).',
+    };
+  }
+
+  if (slug.length > 60) {
+    return {
+      ok: false,
+      error: 'El slug no puede superar los 60 caracteres.',
+    };
+  }
+
+  if (RESERVED_SLUGS.has(slug) || slug.startsWith('demo-')) {
+    return {
+      ok: false,
+      error: `El enlace "/${slug}" está reservado por el sistema. Elige otro nombre.`,
+    };
+  }
+
+  const existing = await withCardsTable(db, () =>
+    db.prepare('SELECT id FROM cards WHERE slug = ? LIMIT 1').bind(slug).first<{ id: number }>()
+  );
+
+  if (existing && existing.id !== excludeId) {
+    return {
+      ok: false,
+      error: `Ya existe otra tarjeta usando el enlace "/${slug}".`,
+    };
+  }
+
+  return { ok: true, slug };
+}
+
 export async function listCards(db: D1Database, onlyActive = false): Promise<CardRecord[]> {
-  await ensureSchema(db);
-  const sql = onlyActive
-    ? 'SELECT * FROM cards WHERE is_active = 1 ORDER BY id DESC'
-    : 'SELECT * FROM cards ORDER BY id DESC';
-  const { results } = await db.prepare(sql).all<RawCardRow>();
-  return (results ?? []).map(mapRow);
+  return withCardsTable(db, async () => {
+    const sql = onlyActive
+      ? 'SELECT * FROM cards WHERE is_active = 1 ORDER BY id DESC'
+      : 'SELECT * FROM cards ORDER BY id DESC';
+    const { results } = await db.prepare(sql).all<RawCardRow>();
+    return (results ?? []).map(mapRow);
+  });
 }
 
 export async function getCardBySlug(db: D1Database, slug: string): Promise<CardRecord | null> {
-  await ensureSchema(db);
-  const row = await db
-    .prepare('SELECT * FROM cards WHERE slug = ? LIMIT 1')
-    .bind(slug)
-    .first<RawCardRow>();
-  return row ? mapRow(row) : null;
+  const normalized = normalizeSlug(slug);
+  if (!normalized) return null;
+  return withCardsTable(db, async () => {
+    const row = await db
+      .prepare('SELECT * FROM cards WHERE slug = ? LIMIT 1')
+      .bind(normalized)
+      .first<RawCardRow>();
+    return row ? mapRow(row) : null;
+  });
 }
 
 export async function getCardById(db: D1Database, id: number): Promise<CardRecord | null> {
-  await ensureSchema(db);
-  const row = await db
-    .prepare('SELECT * FROM cards WHERE id = ? LIMIT 1')
-    .bind(id)
-    .first<RawCardRow>();
-  return row ? mapRow(row) : null;
+  return withCardsTable(db, async () => {
+    const row = await db
+      .prepare('SELECT * FROM cards WHERE id = ? LIMIT 1')
+      .bind(id)
+      .first<RawCardRow>();
+    return row ? mapRow(row) : null;
+  });
 }
 
 export async function createCard(db: D1Database, input: CardInput): Promise<number> {
-  await ensureSchema(db);
   const slug = normalizeSlug(input.slug);
-  const res = await db
-    .prepare(
-      `INSERT INTO cards (
-        slug, template, first_name, last_name, initials, avatar_url,
-        role, company, bio, tags_json, theme_json, contacts_json,
-        socials_json, vcard_json, brand_name, brand_year, is_active
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .bind(
-      slug,
-      input.template,
-      input.firstName.trim(),
-      input.lastName.trim(),
-      input.initials?.trim() || null,
-      input.avatarUrl?.trim() || null,
-      input.role.trim(),
-      input.company?.trim() || null,
-      input.bio.trim(),
-      JSON.stringify(input.tags),
-      JSON.stringify(input.theme),
-      JSON.stringify(input.contacts),
-      JSON.stringify(input.socials),
-      JSON.stringify(input.vcard),
-      input.brandName.trim() || 'CardPro.cl',
-      input.brandYear || 2026,
-      input.isActive ? 1 : 0
-    )
-    .run();
+  return withCardsTable(db, async () => {
+    const res = await db
+      .prepare(
+        `INSERT INTO cards (
+          slug, template, first_name, last_name, initials, avatar_url,
+          role, company, bio, tags_json, theme_json, contacts_json,
+          socials_json, vcard_json, brand_name, brand_year, is_active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        slug,
+        input.template,
+        input.firstName.trim(),
+        input.lastName.trim(),
+        input.initials?.trim() || null,
+        input.avatarUrl?.trim() || null,
+        input.role.trim(),
+        input.company?.trim() || null,
+        input.bio.trim(),
+        JSON.stringify(input.tags),
+        JSON.stringify(input.theme),
+        JSON.stringify(input.contacts),
+        JSON.stringify(input.socials),
+        JSON.stringify(input.vcard),
+        input.brandName.trim() || 'VUC.cl',
+        getDynamicBrandYear(input.brandYear),
+        input.isActive ? 1 : 0
+      )
+      .run();
 
-  return res.meta.last_row_id;
+    return res.meta.last_row_id;
+  });
 }
 
 export async function updateCard(db: D1Database, id: number, input: CardInput): Promise<void> {
   const slug = normalizeSlug(input.slug);
-  await db
-    .prepare(
-      `UPDATE cards SET
-        slug = ?, template = ?, first_name = ?, last_name = ?, initials = ?,
-        avatar_url = ?, role = ?, company = ?, bio = ?, tags_json = ?,
-        theme_json = ?, contacts_json = ?, socials_json = ?, vcard_json = ?,
-        brand_name = ?, brand_year = ?, is_active = ?, updated_at = datetime('now')
-      WHERE id = ?`
-    )
-    .bind(
-      slug,
-      input.template,
-      input.firstName.trim(),
-      input.lastName.trim(),
-      input.initials?.trim() || null,
-      input.avatarUrl?.trim() || null,
-      input.role.trim(),
-      input.company?.trim() || null,
-      input.bio.trim(),
-      JSON.stringify(input.tags),
-      JSON.stringify(input.theme),
-      JSON.stringify(input.contacts),
-      JSON.stringify(input.socials),
-      JSON.stringify(input.vcard),
-      input.brandName.trim() || 'CardPro.cl',
-      input.brandYear || 2026,
-      input.isActive ? 1 : 0,
-      id
-    )
-    .run();
+  await withCardsTable(db, async () => {
+    await db
+      .prepare(
+        `UPDATE cards SET
+          slug = ?, template = ?, first_name = ?, last_name = ?, initials = ?,
+          avatar_url = ?, role = ?, company = ?, bio = ?, tags_json = ?,
+          theme_json = ?, contacts_json = ?, socials_json = ?, vcard_json = ?,
+          brand_name = ?, brand_year = ?, is_active = ?, updated_at = datetime('now')
+        WHERE id = ?`
+      )
+      .bind(
+        slug,
+        input.template,
+        input.firstName.trim(),
+        input.lastName.trim(),
+        input.initials?.trim() || null,
+        input.avatarUrl?.trim() || null,
+        input.role.trim(),
+        input.company?.trim() || null,
+        input.bio.trim(),
+        JSON.stringify(input.tags),
+        JSON.stringify(input.theme),
+        JSON.stringify(input.contacts),
+        JSON.stringify(input.socials),
+        JSON.stringify(input.vcard),
+        input.brandName.trim() || 'VUC.cl',
+        getDynamicBrandYear(input.brandYear),
+        input.isActive ? 1 : 0,
+        id
+      )
+      .run();
+  });
 }
 
-export async function toggleCardActive(db: D1Database, id: number, isActive: boolean): Promise<void> {
-  await db
-    .prepare("UPDATE cards SET is_active = ?, updated_at = datetime('now') WHERE id = ?")
-    .bind(isActive ? 1 : 0, id)
-    .run();
+export async function toggleCardActive(
+  db: D1Database,
+  id: number,
+  isActive: boolean
+): Promise<void> {
+  await withCardsTable(db, async () => {
+    await db
+      .prepare("UPDATE cards SET is_active = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(isActive ? 1 : 0, id)
+      .run();
+  });
 }
 
 export async function deleteCard(db: D1Database, id: number): Promise<void> {
-  await db.prepare('DELETE FROM cards WHERE id = ?').bind(id).run();
+  await withCardsTable(db, async () => {
+    await db.prepare('DELETE FROM cards WHERE id = ?').bind(id).run();
+  });
 }

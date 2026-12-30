@@ -1,18 +1,21 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getDb, TEMPLATES } from '../lib/cards';
+import { getDb, getDynamicBrandYear, PUBLIC_CACHE_CONTROL, TEMPLATES } from '../lib/cards';
 import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
 import '../styles/card.css';
 
 const db = getDb(Astro.locals);
 const settings = await getSiteSettings(db);
 const whatsappHref = buildWhatsappHref(settings.whatsappNumber, settings.whatsappMessage);
-Astro.response.headers.set('Cache-Control', 'no-store');
+const currentYear = getDynamicBrandYear();
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 ---
 
 <BaseLayout
-  title="CardPro · Modelo Tarjetas Digitales"
-  description="Explora nuestros modelos de tarjetas digitales interactivas y solicita la tuya."
+  title="VUC.cl · Tarjetas Digitales Profesionales · QR & NFC"
+  description="Tu identidad digital en un toque. Comparte tu contacto, servicios, redes sociales y datos de transferencia por enlace corto vuc.cl, código QR o tarjeta física NFC."
+  ogType="website"
 >
   <div id="home-root">
     <div class="stage"></div>
@@ -24,24 +27,14 @@ Astro.response.headers.set('Cache-Control', 'no-store');
     <div class="grain"></div>
 
     <main class="wrapper">
-      <section class="card catalog-card" aria-label="Catálogo CardPro">
-        <button
-          type="button"
-          class="mode-toggle"
-          id="home-mode-btn"
-          aria-label="Cambiar modo claro u oscuro"
-          title="Modo claro / oscuro"
-        >
-          <i class="fas fa-circle-half-stroke"></i>
-        </button>
-
+      <section class="card catalog-card" aria-label="Catálogo VUC.cl">
         <div class="name-block">
-          <h1 class="name">Card<span class="italic">Pro</span></h1>
-          <p class="role">Tarjetas Digitales Profesionales</p>
+          <h1 class="name">VUC<span class="italic">.cl</span></h1>
+          <p class="role">Tarjetas Digitales · QR & NFC</p>
         </div>
 
         <p class="bio" style="margin-bottom: 10px;">
-          Tarjetas interactivas listas para compartir por enlace, QR o NFC bajo una sola marca.
+          Contacto a agenda, catálogo de servicios cotizable, captura de clientes y datos de transferencia en un solo enlace.
         </p>
 
         <div class="deck-stage" id="deck-stage">
@@ -54,58 +47,82 @@ Astro.response.headers.set('Cache-Control', 'no-store');
               style={`background: ${tpl.previewBg};`}
             >
               <div
-                class="deck-card__avatar"
+                class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
                 style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
               >
-                CR
+                <span
+                  class="deck-card__ring"
+                  style={`border-color: ${tpl.accent2}75;`}
+                  aria-hidden="true"
+                ></span>
+                <span class="deck-card__avatar-inner">
+                  C<span style={`color: ${tpl.id === 'monochrome-ink' ? '#a1a1aa' : tpl.accent2};`}>R</span>
+                </span>
               </div>
               <div>
                 <h2 class="deck-card__name">
                   Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
                 </h2>
-                <p class="deck-card__role">Directora · {tpl.name}</p>
+                <p class="deck-card__role">Consultora de Servicios · Soluciones Pro</p>
               </div>
-              <p class="deck-card__bio">{tpl.description}</p>
+              <p class="deck-card__bio">
+                Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.
+              </p>
               <div class="deck-card__tags">
-                <span>Branding</span>
-                <span>QR & NFC</span>
-                <span>vCard</span>
+                <span>Asesoría</span>
+                <span>Proyectos</span>
+                <span>Soporte</span>
+                <span>Cotizaciones</span>
               </div>
-              <div class="deck-card__actions">
-                <span
-                  class="deck-card__primary"
-                  style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
-                >
-                  <i class="fas fa-address-card"></i>
-                  <span>Guardar contacto</span>
-                </span>
-                <span class="deck-card__qr">
-                  <i class="fas fa-qrcode"></i>
-                </span>
+              <div class="deck-card__schedule">
+                <span class="deck-card__dot"></span>
+                <span>Lun a Vie · 09:00–18:30</span>
               </div>
               <div class="deck-card__bars">
+                <div
+                  class="deck-card__bar deck-card__bar--services"
+                  style={`border-color: ${tpl.accent}55;`}
+                >
+                  <i class="fas fa-layer-group" style={`color: ${tpl.accent2};`}></i>
+                  <span>Ver catálogo de servicios</span>
+                  <strong class="deck-card__pill" style={`color: ${tpl.accent2};`}>Ver</strong>
+                </div>
                 <div class="deck-card__bar">
                   <i class="fab fa-whatsapp" style={`color: ${tpl.accent2};`}></i>
                   <span>+56 9 8765 4321</span>
                 </div>
                 <div class="deck-card__bar">
                   <i class="fas fa-envelope" style={`color: ${tpl.accent2};`}></i>
-                  <span>hola@bellodesign.cl</span>
-                </div>
-                <div class="deck-card__bar">
-                  <i class="fas fa-globe" style={`color: ${tpl.accent2};`}></i>
-                  <span>cardpro.cl/camila</span>
+                  <span>contacto@solucionespro.cl</span>
                 </div>
               </div>
-              <div class="deck-card__socials">
-                <i class="fab fa-instagram"></i>
-                <i class="fab fa-facebook-f"></i>
-                <i class="fab fa-linkedin-in"></i>
-                <i class="fab fa-behance"></i>
+              <div class="deck-card__actions">
+                <span
+                  class="deck-card__primary"
+                  style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+                >
+                  <i class="fas fa-address-card" aria-hidden="true"></i>
+                  <span>Guardar</span>
+                </span>
+                <span class="deck-card__secondary">
+                  <i class="fas fa-paper-plane" style={`color: ${tpl.accent2};`} aria-hidden="true"></i>
+                  <span>Enviar datos</span>
+                </span>
+                <span class="deck-card__qr" aria-hidden="true">
+                  <i class="fas fa-qrcode"></i>
+                </span>
+                <span class="deck-card__qr" aria-hidden="true">
+                  <i class="fas fa-building-columns"></i>
+                </span>
+              </div>
+              <div class="deck-card__socials" aria-hidden="true">
+                <span><i class="fab fa-instagram"></i></span>
+                <span><i class="fab fa-facebook-f"></i></span>
+                <span><i class="fab fa-linkedin-in"></i></span>
               </div>
               <span class="deck-card__cta" style={`color: ${tpl.accent2};`}>
-                <span>Ver demo</span>
-                <i class="fas fa-arrow-right"></i>
+                <span>Probar {tpl.name}</span>
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
               </span>
             </a>
           ))}
@@ -154,8 +171,47 @@ Astro.response.headers.set('Cache-Control', 'no-store');
           <span>{settings.ctaLabel}</span>
         </a>
 
-        <footer class="footer footer--centered">
-          <span>© 2027 · By Bello Design</span>
+        <footer class="footer">
+          <span>© <span id="home-auto-year">{currentYear}</span></span>
+          <button
+            type="button"
+            class="mode-toggle"
+            id="home-mode-btn"
+            aria-label="Cambiar a modo claro"
+            aria-pressed="false"
+            title="Cambiar modo claro / oscuro"
+          >
+            <svg
+              class="mode-icon mode-icon--sun"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg
+              class="mode-icon mode-icon--moon"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+          <span class="brand">By Bello Design</span>
         </footer>
       </section>
     </main>
@@ -163,14 +219,45 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 </BaseLayout>
 
 <script>
+  const homeYearEl = document.getElementById('home-auto-year');
+  if (homeYearEl) {
+    homeYearEl.textContent = String(Math.max(2027, new Date().getFullYear()));
+  }
+
   const homeRoot = document.getElementById('home-root');
   const homeModeBtn = document.getElementById('home-mode-btn');
 
+  function syncHomeModeAria() {
+    if (!homeRoot || !homeModeBtn) return;
+    const isLight = homeRoot.classList.contains('mode-light');
+    homeModeBtn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+    const nextLabel = isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+    homeModeBtn.setAttribute('aria-label', nextLabel);
+    homeModeBtn.setAttribute('title', nextLabel);
+  }
+
+  try {
+    const savedMode = window.sessionStorage.getItem('vuc_color_mode');
+    if (homeRoot && (savedMode === 'light' || savedMode === 'dark')) {
+      homeRoot.classList.remove('mode-light', 'mode-dark');
+      homeRoot.classList.add(savedMode === 'light' ? 'mode-light' : 'mode-dark');
+    }
+  } catch {
+    // Ignorar
+  }
+  syncHomeModeAria();
+
   homeModeBtn?.addEventListener('click', () => {
     if (!homeRoot) return;
-    const isLight = homeRoot.classList.contains('mode-light');
+    const nextLight = !homeRoot.classList.contains('mode-light');
     homeRoot.classList.remove('mode-light', 'mode-dark');
-    homeRoot.classList.add(isLight ? 'mode-dark' : 'mode-light');
+    homeRoot.classList.add(nextLight ? 'mode-light' : 'mode-dark');
+    try {
+      window.sessionStorage.setItem('vuc_color_mode', nextLight ? 'light' : 'dark');
+    } catch {
+      // Ignorar
+    }
+    syncHomeModeAria();
   });
 
   const stage = document.getElementById('deck-stage');

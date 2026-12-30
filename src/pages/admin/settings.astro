@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { isAuthenticated } from '../../lib/auth';
+import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import { getDb } from '../../lib/cards';
 import { getSiteSettings, saveSiteSettings, type SiteFeature } from '../../lib/settings';
 
@@ -13,36 +13,42 @@ let saved = false;
 let error = '';
 
 if (Astro.request.method === 'POST') {
-  try {
-    const form = await Astro.request.formData();
-    const featuresTitle = String(form.get('featuresTitle') ?? '').trim();
-    const ctaLabel = String(form.get('ctaLabel') ?? '').trim();
-    const whatsappNumber = String(form.get('whatsappNumber') ?? '').trim();
-    const whatsappMessage = String(form.get('whatsappMessage') ?? '').trim();
+  if (!verifySameOrigin(Astro.request)) {
+    error = 'Solicitud inválida (CSRF). Recarga la página e inténtalo de nuevo.';
+    Astro.response.status = 403;
+  } else {
+    try {
+      const form = await Astro.request.formData();
+      const featuresTitle = String(form.get('featuresTitle') ?? '').trim();
+      const ctaLabel = String(form.get('ctaLabel') ?? '').trim();
+      const whatsappNumber = String(form.get('whatsappNumber') ?? '').trim();
+      const whatsappMessage = String(form.get('whatsappMessage') ?? '').trim();
 
-    const icons = form.getAll('feature_icon');
-    const titles = form.getAll('feature_title');
-    const descs = form.getAll('feature_desc');
+      const icons = form.getAll('feature_icon');
+      const titles = form.getAll('feature_title');
+      const descs = form.getAll('feature_desc');
 
-    const features: SiteFeature[] = [];
-    for (let i = 0; i < titles.length; i++) {
-      const title = String(titles[i] ?? '').trim();
-      const description = String(descs[i] ?? '').trim();
-      const icon = String(icons[i] ?? 'fa-check').trim() || 'fa-check';
-      if (!title) continue;
-      features.push({ icon, title, description });
+      const features: SiteFeature[] = [];
+      for (let i = 0; i < titles.length; i++) {
+        const title = String(titles[i] ?? '').trim();
+        const description = String(descs[i] ?? '').trim();
+        const icon = String(icons[i] ?? 'fa-check').trim() || 'fa-check';
+        if (!title) continue;
+        features.push({ icon, title, description });
+      }
+
+      await saveSiteSettings(db, {
+        featuresTitle,
+        features,
+        ctaLabel,
+        whatsappNumber,
+        whatsappMessage,
+      });
+      saved = true;
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'No se pudieron guardar los cambios.';
+      Astro.response.status = 500;
     }
-
-    await saveSiteSettings(db, {
-      featuresTitle,
-      features,
-      ctaLabel,
-      whatsappNumber,
-      whatsappMessage,
-    });
-    saved = true;
-  } catch (e) {
-    error = e instanceof Error ? e.message : 'No se pudieron guardar los cambios.';
   }
 }
 
@@ -54,7 +60,7 @@ const settings = await getSiteSettings(db);
     <header class="admin-topbar">
       <div class="admin-brand">
         <h1>Portada & WhatsApp</h1>
-        <span>Admin</span>
+        <span>VUC.cl</span>
       </div>
       <div class="admin-actions">
         <a class="btn" href="/" target="_blank">Ver Portada</a>
@@ -69,7 +75,7 @@ const settings = await getSiteSettings(db);
           class="alert"
           style="background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.35); color:#bbf7d0;"
         >
-          Configuración de portada guardada correctamente.
+          Configuración de portada VUC.cl guardada correctamente.
         </div>
       )}
 
@@ -96,7 +102,7 @@ const settings = await getSiteSettings(db);
               type="text"
               required
               value={settings.ctaLabel}
-              placeholder="Cotizar mi tarjeta profesional"
+              placeholder="Solicitar mi tarjeta VUC"
             />
           </div>
 
@@ -107,7 +113,7 @@ const settings = await getSiteSettings(db);
               name="whatsappMessage"
               type="text"
               value={settings.whatsappMessage}
-              placeholder="Hola, quiero solicitar mi tarjeta digital CardPro"
+              placeholder="Hola, quiero solicitar mi tarjeta digital en VUC.cl"
             />
           </div>
         </div>

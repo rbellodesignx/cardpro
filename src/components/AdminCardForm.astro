@@ -1,35 +1,43 @@
 ---
-import { TEMPLATES, type CardRecord } from '../lib/cards';
+import { getDynamicBrandYear, TEMPLATES, type CardInput, type CardRecord } from '../lib/cards';
 
 interface Props {
-  card?: CardRecord;
+  card?: CardRecord | CardInput;
   submitLabel: string;
   error?: string;
 }
 
 const { card, submitLabel, error } = Astro.props;
 
-const contacts = card?.contacts ?? [
-  { type: 'whatsapp', label: 'WhatsApp', value: '', href: '', action: 'link' as const },
-];
+const contacts = card?.contacts?.length
+  ? card.contacts
+  : [{ type: 'whatsapp' as const, label: 'WhatsApp', value: '', href: '', action: 'link' as const }];
 
 const socials = card?.socials ?? [];
+const servicesBlock = card?.vcard.services;
+const serviceItems = servicesBlock?.items ?? [];
+const avatarShape = card?.vcard.avatarShape ?? 'circle';
+const leadExchangeChecked = card ? card.vcard.leadExchange !== false : true;
+const currentYear = getDynamicBrandYear();
 ---
 
-<form method="POST" class="panel">
+<form method="POST" class="panel" id="admin-card-form">
   {error && <div class="alert">{error}</div>}
 
   <div class="form-grid">
     <div class="field">
-      <label for="slug">Slug de URL (ej: juanito-perez)</label>
+      <label for="slug">Enlace corto en VUC.cl (ej: camila-rojas)</label>
       <input
         id="slug"
         name="slug"
         type="text"
         required
         value={card?.slug ?? ''}
-        placeholder="juanito-perez"
+        placeholder="camila-rojas"
       />
+      <small id="slug-preview" style="font-size:11.5px; color:var(--muted);">
+        URL pública: <strong style="color:var(--accent-2);">vuc.cl/{card?.slug || 'tu-nombre'}</strong>
+      </small>
     </div>
 
     <div class="field">
@@ -58,8 +66,20 @@ const socials = card?.socials ?? [];
       <input id="initials" name="initials" type="text" maxlength="3" value={card?.initials ?? ''} />
     </div>
 
+    <div class="field">
+      <label for="avatarShape">Formato de Foto o Logo</label>
+      <select id="avatarShape" name="avatarShape">
+        <option value="circle" selected={avatarShape === 'circle'}>
+          Circular (ideal para foto de rostro)
+        </option>
+        <option value="square" selected={avatarShape === 'square'}>
+          Cuadrado redondeado (ideal para logo de empresa/local)
+        </option>
+      </select>
+    </div>
+
     <div class="field field--full">
-      <label for="avatarFile">Foto o Logo (adjuntar desde tu PC)</label>
+      <label for="avatarFile">Foto o Logo (se optimiza y sube a Cloudflare R2 para vista previa en WhatsApp)</label>
       <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
         <img
           id="avatarPreview"
@@ -74,8 +94,9 @@ const socials = card?.socials ?? [];
             name="avatarUrl"
             type="text"
             value={card?.avatarUrl ?? ''}
-            placeholder="O pega una URL externa (https://...)"
+            placeholder="URL R2 (/media/avatars/...) o externa (https://...)"
           />
+          <small id="upload-status" style="font-size:11.5px; color:var(--muted); display:none;"></small>
         </div>
         <button type="button" class="btn btn--danger btn--sm" id="clear-avatar-btn">
           Quitar foto
@@ -84,18 +105,25 @@ const socials = card?.socials ?? [];
     </div>
 
     <div class="field">
-      <label for="role">Cargo</label>
+      <label for="role">Cargo / Especialidad</label>
       <input id="role" name="role" type="text" required value={card?.role ?? ''} />
     </div>
 
     <div class="field">
-      <label for="company">Empresa (opcional)</label>
+      <label for="company">Empresa o Marca (opcional)</label>
       <input id="company" name="company" type="text" value={card?.company ?? ''} />
     </div>
 
     <div class="field field--full">
-      <label for="bio">Biografía / Descripción</label>
-      <textarea id="bio" name="bio" required>{card?.bio ?? ''}</textarea>
+      <label for="bio">Biografía breve sobre la persona o cargo (máx. 2 líneas / 110 caracteres)</label>
+      <textarea
+        id="bio"
+        name="bio"
+        maxlength="115"
+        rows="2"
+        required
+        placeholder="Ej: Diseño identidades visuales y estrategias digitales para empresas que buscan destacar."
+      >{card?.bio ?? ''}</textarea>
     </div>
 
     <div class="field field--full">
@@ -105,7 +133,40 @@ const socials = card?.socials ?? [];
         name="tags"
         type="text"
         value={card?.tags.join(', ') ?? ''}
-        placeholder="Branding, UI/UX, Ventas"
+        placeholder="Asesoría, Proyectos, Soporte"
+      />
+    </div>
+
+    <div class="field">
+      <label for="schedule">Horario o Disponibilidad (píldora opcional)</label>
+      <input
+        id="schedule"
+        name="schedule"
+        type="text"
+        value={card?.vcard.schedule ?? ''}
+        placeholder="Ej: Lun a Vie · 09:00–18:30 · Santiago"
+      />
+    </div>
+
+    <div class="field">
+      <label for="booking_url">Link Agendar Hora / Reserva (opcional)</label>
+      <input
+        id="booking_url"
+        name="booking_url"
+        type="text"
+        value={card?.vcard.booking?.url ?? ''}
+        placeholder="https://calendly.com/... o AgendaPro / Reservo"
+      />
+    </div>
+
+    <div class="field field--full">
+      <label for="booking_label">Texto del botón Agendar (si ingresaste link arriba)</label>
+      <input
+        id="booking_label"
+        name="booking_label"
+        type="text"
+        value={card?.vcard.booking?.label ?? ''}
+        placeholder="Agendar hora / reunión"
       />
     </div>
   </div>
@@ -130,6 +191,9 @@ const socials = card?.socials ?? [];
 
   <div class="form-section">
     <h2>Botones de Contacto</h2>
+    <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
+      Si eliges "Abrir link" y dejas la URL vacía, el enlace de WhatsApp, teléfono, correo o web se genera automáticamente.
+    </p>
     <div class="repeat-list" id="contacts-list">
       {contacts.map((c) => (
         <div class="repeat-row">
@@ -142,7 +206,7 @@ const socials = card?.socials ?? [];
           </select>
           <input name="contact_label" type="text" placeholder="Etiqueta" value={c.label} />
           <input name="contact_value" type="text" placeholder="Valor visible" value={c.value} />
-          <input name="contact_href" type="text" placeholder="URL (https://wa.me/...)" value={c.href ?? ''} />
+          <input name="contact_href" type="text" placeholder="URL opcional (auto)" value={c.href ?? ''} />
           <select name="contact_action">
             <option value="link" selected={c.action === 'link'}>Abrir link</option>
             <option value="copy" selected={c.action === 'copy'}>Copiar</option>
@@ -152,6 +216,71 @@ const socials = card?.socials ?? [];
       ))}
     </div>
     <button type="button" class="btn btn--sm" id="add-contact-btn">+ Agregar contacto</button>
+  </div>
+
+  <div class="form-section">
+    <h2>Servicios / Catálogo Resumido (Modal Opcional)</h2>
+    <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
+      Si agregas al menos un servicio, aparecerá en la tarjeta un botón que abre una capa/modal con tu descripción y listado resumido.
+    </p>
+    <div class="form-grid" style="margin-bottom: 14px;">
+      <div class="field">
+        <label for="services_button_label">Texto del botón en la tarjeta</label>
+        <input
+          id="services_button_label"
+          name="services_button_label"
+          type="text"
+          value={servicesBlock?.buttonLabel ?? ''}
+          placeholder="Ver servicios y especialidades"
+        />
+      </div>
+      <div class="field">
+        <label for="services_title">Título dentro del modal</label>
+        <input
+          id="services_title"
+          name="services_title"
+          type="text"
+          value={servicesBlock?.title ?? ''}
+          placeholder="Servicios y Soluciones"
+        />
+      </div>
+      <div class="field field--full">
+        <label for="services_intro">Descripción general de tus servicios (opcional)</label>
+        <textarea
+          id="services_intro"
+          name="services_intro"
+          rows="2"
+          placeholder="Breve resumen de tu enfoque, modalidad de trabajo o propuesta de valor..."
+        >{servicesBlock?.intro ?? ''}</textarea>
+      </div>
+    </div>
+
+    <div class="repeat-list" id="services-list">
+      {serviceItems.map((srv) => (
+        <div class="repeat-row repeat-row--service">
+          <input
+            name="service_name"
+            type="text"
+            placeholder="Nombre del servicio (ej: Branding)"
+            value={srv.name}
+          />
+          <input
+            name="service_badge"
+            type="text"
+            placeholder="Precio / Etiqueta opcional (ej: Desde $150.000)"
+            value={srv.badge ?? ''}
+          />
+          <input
+            name="service_desc"
+            type="text"
+            placeholder="Descripción breve del servicio"
+            value={srv.description}
+          />
+          <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+        </div>
+      ))}
+    </div>
+    <button type="button" class="btn btn--sm" id="add-service-btn">+ Agregar servicio</button>
   </div>
 
   <div class="form-section">
@@ -209,17 +338,20 @@ const socials = card?.socials ?? [];
       </div>
       <div class="field">
         <label for="brandName">Marca en Footer</label>
-        <input id="brandName" name="brandName" type="text" value={card?.brandName ?? 'CardPro.cl'} />
+        <input id="brandName" name="brandName" type="text" value={card?.brandName ?? 'VUC.cl'} />
       </div>
       <div class="field">
-        <label for="brandYear">Año en Footer</label>
-        <input id="brandYear" name="brandYear" type="number" value={card?.brandYear ?? 2027} />
+        <label for="brandYear">Año en Footer (se actualiza solo cada año)</label>
+        <input id="brandYear" name="brandYear" type="number" value={card?.brandYear ?? currentYear} />
       </div>
     </div>
   </div>
 
   <div class="form-section">
-    <h2>Datos de Transferencia (QR)</h2>
+    <h2>Datos de Transferencia Bancaria (Opcional)</h2>
+    <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
+      Si dejas vacíos el RUT y el Número de Cuenta, el botón y la pestaña de transferencia se ocultarán automáticamente en la tarjeta.
+    </p>
     <div class="form-grid">
       <div class="field">
         <label for="bank_holder">Nombre Titular</label>
@@ -228,7 +360,7 @@ const socials = card?.socials ?? [];
           name="bank_holder"
           type="text"
           value={card?.vcard.bank?.holderName ?? ''}
-          placeholder="Ej: Juanito Pérez"
+          placeholder="Ej: Camila Rojas"
         />
       </div>
       <div class="field">
@@ -258,7 +390,7 @@ const socials = card?.socials ?? [];
           name="bank_type"
           type="text"
           value={card?.vcard.bank?.accountType ?? ''}
-          placeholder="Cuenta Corriente"
+          placeholder="Cuenta Corriente / Vista"
         />
       </div>
       <div class="field">
@@ -284,15 +416,21 @@ const socials = card?.socials ?? [];
     </div>
   </div>
 
-  <div class="form-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
-      <input type="checkbox" name="isActive" checked={card ? card.isActive : true} />
-      <span>Tarjeta activa y visible públicamente</span>
-    </label>
+  <div class="form-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
+        <input type="checkbox" name="leadExchange" checked={leadExchangeChecked} />
+        <span>Activar botón "Enviar mis datos" (captura de prospectos a WhatsApp/Email)</span>
+      </label>
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
+        <input type="checkbox" name="isActive" checked={card ? card.isActive : true} />
+        <span>Tarjeta activa y visible públicamente</span>
+      </label>
+    </div>
 
     <div class="admin-actions">
       <a class="btn" href="/admin">Cancelar</a>
-      <button type="submit" class="btn btn--primary">{submitLabel}</button>
+      <button type="submit" class="btn btn--primary" id="submit-card-btn">{submitLabel}</button>
     </div>
   </div>
 </form>
@@ -308,7 +446,7 @@ const socials = card?.socials ?? [];
     </select>
     <input name="contact_label" type="text" placeholder="Etiqueta" />
     <input name="contact_value" type="text" placeholder="Valor visible" />
-    <input name="contact_href" type="text" placeholder="URL (https://wa.me/...)" />
+    <input name="contact_href" type="text" placeholder="URL opcional (auto)" />
     <select name="contact_action">
       <option value="link">Abrir link</option>
       <option value="copy">Copiar</option>
@@ -337,11 +475,58 @@ const socials = card?.socials ?? [];
   </div>
 </template>
 
+<template id="service-row-tpl">
+  <div class="repeat-row repeat-row--service">
+    <input name="service_name" type="text" placeholder="Nombre del servicio (ej: Branding)" />
+    <input name="service_badge" type="text" placeholder="Precio / Etiqueta opcional" />
+    <input name="service_desc" type="text" placeholder="Descripción breve del servicio" />
+    <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
+  </div>
+</template>
+
 <script>
   const contactsList = document.getElementById('contacts-list');
   const socialsList = document.getElementById('socials-list');
+  const servicesList = document.getElementById('services-list');
   const contactTpl = document.getElementById('contact-row-tpl') as HTMLTemplateElement | null;
   const socialTpl = document.getElementById('social-row-tpl') as HTMLTemplateElement | null;
+  const serviceTpl = document.getElementById('service-row-tpl') as HTMLTemplateElement | null;
+  const slugInput = document.getElementById('slug') as HTMLInputElement | null;
+  const slugPreview = document.getElementById('slug-preview');
+  const firstNameInput = document.getElementById('firstName') as HTMLInputElement | null;
+  const lastNameInput = document.getElementById('lastName') as HTMLInputElement | null;
+
+  function toSlug(val: string): string {
+    return val
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function refreshSlugPreview() {
+    if (!slugPreview || !slugInput) return;
+    const clean = toSlug(slugInput.value) || 'tu-nombre';
+    const strong = slugPreview.querySelector('strong');
+    if (strong) strong.textContent = `vuc.cl/${clean}`;
+  }
+
+  let slugTouched = Boolean(slugInput?.value.trim());
+  slugInput?.addEventListener('input', () => {
+    slugTouched = Boolean(slugInput.value.trim());
+    refreshSlugPreview();
+  });
+
+  function maybeAutoSlug() {
+    if (slugTouched || !slugInput) return;
+    const combined = `${firstNameInput?.value ?? ''} ${lastNameInput?.value ?? ''}`.trim();
+    slugInput.value = toSlug(combined);
+    refreshSlugPreview();
+  }
+
+  firstNameInput?.addEventListener('input', maybeAutoSlug);
+  lastNameInput?.addEventListener('input', maybeAutoSlug);
 
   document.getElementById('add-contact-btn')?.addEventListener('click', () => {
     if (contactsList && contactTpl) {
@@ -382,6 +567,12 @@ const socials = card?.socials ?? [];
     }
   });
 
+  document.getElementById('add-service-btn')?.addEventListener('click', () => {
+    if (servicesList && serviceTpl) {
+      servicesList.appendChild(serviceTpl.content.cloneNode(true));
+    }
+  });
+
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (target?.classList.contains('remove-row-btn')) {
@@ -393,6 +584,20 @@ const socials = card?.socials ?? [];
   const avatarUrl = document.getElementById('avatarUrl') as HTMLInputElement | null;
   const avatarPreview = document.getElementById('avatarPreview') as HTMLImageElement | null;
   const clearAvatarBtn = document.getElementById('clear-avatar-btn');
+  const uploadStatus = document.getElementById('upload-status');
+  const submitBtn = document.getElementById('submit-card-btn') as HTMLButtonElement | null;
+
+  function setUploadStatus(msg: string, isError = false) {
+    if (!uploadStatus) return;
+    if (!msg) {
+      uploadStatus.style.display = 'none';
+      uploadStatus.textContent = '';
+      return;
+    }
+    uploadStatus.style.display = 'block';
+    uploadStatus.style.color = isError ? '#fca5a5' : '#86efac';
+    uploadStatus.textContent = msg;
+  }
 
   function updateAvatarPreview(src: string) {
     if (!avatarPreview) return;
@@ -405,39 +610,95 @@ const socials = card?.socials ?? [];
     }
   }
 
-  avatarFile?.addEventListener('change', () => {
+  async function compressImageToWebpBlob(file: File): Promise<{ blob: Blob; dataUrl: string }> {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+      reader.readAsDataURL(file);
+    });
+
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Formato de imagen inválido.'));
+      el.src = dataUrl;
+    });
+
+    const max = 480;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas no disponible.');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const compressedDataUrl = canvas.toDataURL('image/webp', 0.86);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('No se pudo comprimir la imagen.'))),
+        'image/webp',
+        0.86
+      );
+    });
+
+    return { blob, dataUrl: compressedDataUrl };
+  }
+
+  avatarFile?.addEventListener('change', async () => {
     const file = avatarFile.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const max = 400;
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/webp', 0.85);
+
+    if (submitBtn) submitBtn.disabled = true;
+    setUploadStatus('Optimizando y subiendo imagen a Cloudflare R2...');
+
+    try {
+      const { blob, dataUrl } = await compressImageToWebpBlob(file);
+      updateAvatarPreview(dataUrl);
+
+      const formData = new FormData();
+      formData.append('file', new File([blob], 'avatar.webp', { type: 'image/webp' }));
+
+      const response = await fetch('/api/media/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const payload = (await response.json()) as { url?: string; error?: string };
+      if (response.ok && payload.url) {
+        if (avatarUrl) avatarUrl.value = payload.url;
+        updateAvatarPreview(payload.url);
+        setUploadStatus('Imagen almacenada en R2 y lista para vista previa en WhatsApp.');
+      } else {
+        // Respaldo seguro en caso de que R2 remoto aún no esté aprovisionado
         if (avatarUrl) avatarUrl.value = dataUrl;
-        updateAvatarPreview(dataUrl);
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
+        setUploadStatus(
+          payload.error
+            ? `${payload.error} Se usó respaldo embebido temporal.`
+            : 'Se usó respaldo embebido temporal.',
+          true
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error al procesar imagen.';
+      setUploadStatus(msg, true);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   avatarUrl?.addEventListener('input', () => {
     updateAvatarPreview(avatarUrl.value.trim());
+    setUploadStatus('');
   });
 
   clearAvatarBtn?.addEventListener('click', () => {
     if (avatarFile) avatarFile.value = '';
     if (avatarUrl) avatarUrl.value = '';
     updateAvatarPreview('');
+    setUploadStatus('');
   });
 </script>

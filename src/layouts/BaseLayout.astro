@@ -3,6 +3,8 @@ interface Props {
   title: string;
   description: string;
   url?: string;
+  image?: string;
+  ogType?: 'website' | 'profile';
   theme?: {
     accent: string;
     accent2: string;
@@ -10,7 +12,17 @@ interface Props {
   };
 }
 
-const { title, description, url, theme } = Astro.props;
+const {
+  title,
+  description,
+  url,
+  image,
+  ogType = 'profile',
+  theme,
+} = Astro.props;
+
+const canonicalUrl = url ?? new URL(Astro.url.pathname, Astro.url).toString();
+const ogImage = image ?? new URL('/og-vuc.png', Astro.url).toString();
 
 const styleVars = theme
   ? `--accent: ${theme.accent}; --accent-2: ${theme.accent2}; --accent-3: ${theme.accent3};`
@@ -24,12 +36,23 @@ const styleVars = theme
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <!-- Open Graph para vistas previas en WhatsApp / LinkedIn -->
-    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="VUC.cl" />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    {url && <meta property="og:url" content={url} />}
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

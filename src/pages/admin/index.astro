@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { isAuthenticated } from '../../lib/auth';
+import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import { deleteCard, getDb, listCards, TEMPLATES, toggleCardActive } from '../../lib/cards';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
@@ -10,6 +10,10 @@ if (!(await isAuthenticated(Astro.request, Astro.locals))) {
 const db = getDb(Astro.locals);
 
 if (Astro.request.method === 'POST') {
+  if (!verifySameOrigin(Astro.request)) {
+    return new Response('Solicitud inválida (CSRF)', { status: 403 });
+  }
+
   const form = await Astro.request.formData();
   const action = String(form.get('action') ?? '');
   const id = Number(form.get('id'));
@@ -33,8 +37,8 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
   <div class="admin-shell">
     <header class="admin-topbar">
       <div class="admin-brand">
-        <h1>CardPro</h1>
-        <span>Admin Privado</span>
+        <h1>VUC.cl</h1>
+        <span>Admin Privado ({cards.length})</span>
       </div>
 
       <div class="admin-actions">
@@ -51,22 +55,31 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
       {cards.length === 0 ? (
         <div class="panel">
           <p style="margin:0; color: var(--muted);">
-            Aún no hay tarjetas creadas. Crea la primera haciendo clic en "+ Nueva Tarjeta".
+            Aún no hay tarjetas creadas en VUC.cl. Crea la primera haciendo clic en "+ Nueva Tarjeta".
           </p>
         </div>
       ) : (
         cards.map((card) => (
           <div class="card-row">
             <div class="card-row__info">
-              <div class="card-row__avatar" style={`color: ${card.theme.accent2};`}>
-                {card.initials}
+              <div class="card-row__avatar" style={`color: ${card.theme.accent2}; overflow: hidden;`}>
+                {card.avatarUrl ? (
+                  <img
+                    src={card.avatarUrl}
+                    alt={`${card.firstName} ${card.lastName}`}
+                    style="width:100%; height:100%; object-fit:cover;"
+                    loading="lazy"
+                  />
+                ) : (
+                  card.initials
+                )}
               </div>
               <div>
                 <h2 class="card-row__name">
                   {card.firstName} {card.lastName}
                 </h2>
                 <div class="card-row__meta">
-                  <span>/{card.slug}</span>
+                  <span>vuc.cl/{card.slug}</span>
                   <span>·</span>
                   <span>{card.role}{card.company ? ` (${card.company})` : ''}</span>
                   <span class="pill">{tplName(card.template)}</span>
@@ -78,6 +91,13 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
             </div>
 
             <div class="card-row__controls">
+              <button
+                type="button"
+                class="btn btn--sm copy-slug-btn"
+                data-slug={card.slug}
+              >
+                Copiar link
+              </button>
               <a class="btn btn--sm" href={`/${card.slug}`} target="_blank">
                 Abrir
               </a>
@@ -107,3 +127,23 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
     </div>
   </div>
 </AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.copy-slug-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.dataset.slug;
+      if (!slug) return;
+      const url = new URL(`/${slug}`, window.location.origin).toString();
+      try {
+        await navigator.clipboard.writeText(url);
+        const prev = btn.textContent;
+        btn.textContent = '¡Copiado!';
+        window.setTimeout(() => {
+          btn.textContent = prev;
+        }, 1600);
+      } catch {
+        // Ignore clipboard errors
+      }
+    });
+  });
+</script>

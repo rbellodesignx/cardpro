@@ -1,6 +1,12 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { createSessionCookie, isAuthenticated, verifyPassword } from '../../lib/auth';
+import {
+  checkLoginRateLimit,
+  createSessionCookie,
+  isAuthenticated,
+  verifyPassword,
+  verifySameOrigin,
+} from '../../lib/auth';
 
 if (await isAuthenticated(Astro.request, Astro.locals)) {
   return Astro.redirect('/admin');
@@ -9,19 +15,33 @@ if (await isAuthenticated(Astro.request, Astro.locals)) {
 let error = '';
 
 if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData();
-  const password = String(form.get('password') ?? '');
-  if (verifyPassword(password, Astro.locals)) {
-    const cookie = await createSessionCookie(Astro.locals);
-    return new Response(null, {
-      status: 302,
-      headers: {
-        Location: '/admin',
-        'Set-Cookie': cookie,
-      },
-    });
+  if (!verifySameOrigin(Astro.request)) {
+    error = 'Solicitud inválida. Recarga la página e inténtalo de nuevo.';
+    Astro.response.status = 403;
+  } else if (!(await checkLoginRateLimit(Astro.request))) {
+    error = 'Demasiados intentos seguidos. Espera un minuto antes de volver a intentar.';
+    Astro.response.status = 429;
+  } else {
+    const form = await Astro.request.formData();
+    const password = String(form.get('password') ?? '');
+    if (await verifyPassword(password, Astro.locals)) {
+      const cookie = await createSessionCookie(Astro.request, Astro.locals);
+      if (cookie) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: '/admin',
+            'Set-Cookie': cookie,
+          },
+        });
+      }
+      error = 'Faltan variables de seguridad en el servidor (ADMIN_PASSWORD / SESSION_SECRET).';
+      Astro.response.status = 500;
+    } else {
+      error = 'Contraseña incorrecta.';
+      Astro.response.status = 401;
+    }
   }
-  error = 'Contraseña incorrecta.';
 }
 ---
 
@@ -29,7 +49,7 @@ if (Astro.request.method === 'POST') {
   <main class="login-wrap">
     <form method="POST" class="panel login-box">
       <div class="admin-brand" style="margin-bottom: 16px;">
-        <h1>CardPro</h1>
+        <h1>VUC.cl</h1>
         <span>Admin</span>
       </div>
 
@@ -43,6 +63,7 @@ if (Astro.request.method === 'POST') {
           type="password"
           required
           autofocus
+          autocomplete="current-password"
           placeholder="••••••••"
         />
       </div>

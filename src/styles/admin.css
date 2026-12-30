@@ -286,9 +286,14 @@ body {
   grid-template-columns: 150px 1fr 160px auto;
 }
 
+.repeat-row--service {
+  grid-template-columns: 200px 180px 1fr auto;
+}
+
 @media (max-width: 780px) {
   .repeat-row,
-  .repeat-row--social {
+  .repeat-row--social,
+  .repeat-row--service {
     grid-template-columns: 1fr;
     padding: 12px;
     border: 1px solid var(--border);

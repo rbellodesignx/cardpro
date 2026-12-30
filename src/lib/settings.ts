@@ -14,56 +14,61 @@ export interface SiteSettings {
 
 export const DEFAULT_FEATURES: SiteFeature[] = [
   {
-    icon: 'fa-qrcode',
-    title: 'Comparte en 1 segundo',
-    description: 'Envía tu enlace directo o muestra tu código QR desde cualquier teléfono sin instalar apps.',
+    icon: 'fa-bolt',
+    title: 'Catálogo cotizable en WhatsApp',
+    description: 'Tus clientes marcan los servicios que necesitan y te envían la cotización lista en un toque.',
   },
   {
     icon: 'fa-address-card',
-    title: 'Guardado directo en agenda',
-    description: 'Tus clientes descargan tu contacto (.vcf) con foto, teléfono, correo y web con un solo toque.',
+    title: 'Contacto a agenda e intercambio',
+    description: 'Descarga directa a contactos (.vcf) y formulario rápido para que tus prospectos te dejen sus datos.',
   },
   {
-    icon: 'fa-arrows-rotate',
-    title: 'Siempre actualizada',
-    description: 'Si cambias de número, cargo o redes sociales, se actualiza al instante sin reimprimir papel.',
+    icon: 'fa-qrcode',
+    title: 'QR Dual, NFC y Transferencia',
+    description: 'Comparte tu enlace corto vuc.cl por QR/NFC y entrega tus datos bancarios copiables sin errores.',
   },
   {
     icon: 'fa-wand-magic-sparkles',
-    title: 'Diseño con tu marca',
-    description: 'Colores, tipografía y estilo adaptados a tu identidad profesional o la de tu empresa.',
+    title: 'Adaptable a cualquier rubro',
+    description: 'Foto o logo corporativo, horario de atención, colores de marca y actualización instantánea.',
   },
 ];
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  featuresTitle: '¿Por qué elegir una Tarjeta Digital?',
+  featuresTitle: '¿Por qué elegir una tarjeta digital VUC?',
   features: DEFAULT_FEATURES,
-  ctaLabel: 'Cotizar mi tarjeta profesional',
+  ctaLabel: 'Solicitar mi tarjeta VUC',
   whatsappNumber: '+56985460637',
-  whatsappMessage: 'Hola, quiero cotizar mi tarjeta digital CardPro',
+  whatsappMessage: 'Hola, quiero solicitar mi tarjeta digital en VUC.cl',
 };
 
-let settingsSchemaReady: Promise<void> | null = null;
+async function initSettingsTable(db: D1Database): Promise<void> {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS site_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        features_title TEXT NOT NULL DEFAULT '¿Por qué elegir una tarjeta digital VUC?',
+        features_json TEXT NOT NULL DEFAULT '[]',
+        cta_label TEXT NOT NULL DEFAULT 'Solicitar mi tarjeta VUC',
+        whatsapp_number TEXT NOT NULL DEFAULT '+56985460637',
+        whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero solicitar mi tarjeta digital en VUC.cl',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+}
 
-async function ensureSettingsSchema(db: D1Database): Promise<void> {
-  if (!settingsSchemaReady) {
-    settingsSchemaReady = (async () => {
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS site_settings (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            features_title TEXT NOT NULL DEFAULT '¿Por qué elegir una Tarjeta Digital?',
-            features_json TEXT NOT NULL DEFAULT '[]',
-            cta_label TEXT NOT NULL DEFAULT 'Cotizar mi tarjeta profesional',
-            whatsapp_number TEXT NOT NULL DEFAULT '+56985460637',
-            whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero cotizar mi tarjeta digital CardPro',
-            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-          )`
-        )
-        .run();
-    })();
+async function withSettingsTable<T>(db: D1Database, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('no such table')) {
+      await initSettingsTable(db);
+      return fn();
+    }
+    throw error;
   }
-  return settingsSchemaReady;
 }
 
 interface RawSettingsRow {
@@ -75,10 +80,9 @@ interface RawSettingsRow {
 }
 
 export async function getSiteSettings(db: D1Database): Promise<SiteSettings> {
-  await ensureSettingsSchema(db);
-  const row = await db
-    .prepare('SELECT * FROM site_settings WHERE id = 1 LIMIT 1')
-    .first<RawSettingsRow>();
+  const row = await withSettingsTable(db, () =>
+    db.prepare('SELECT * FROM site_settings WHERE id = 1 LIMIT 1').first<RawSettingsRow>()
+  );
 
   if (!row) {
     return DEFAULT_SETTINGS;
@@ -94,37 +98,43 @@ export async function getSiteSettings(db: D1Database): Promise<SiteSettings> {
     features = DEFAULT_FEATURES;
   }
 
+  const normalizedMessage = (row.whatsapp_message || DEFAULT_SETTINGS.whatsappMessage).replace(
+    /CardPro/gi,
+    'VUC.cl'
+  );
+
   return {
     featuresTitle: row.features_title || DEFAULT_SETTINGS.featuresTitle,
     features,
     ctaLabel: row.cta_label || DEFAULT_SETTINGS.ctaLabel,
     whatsappNumber: row.whatsapp_number || DEFAULT_SETTINGS.whatsappNumber,
-    whatsappMessage: row.whatsapp_message || DEFAULT_SETTINGS.whatsappMessage,
+    whatsappMessage: normalizedMessage,
   };
 }
 
 export async function saveSiteSettings(db: D1Database, input: SiteSettings): Promise<void> {
-  await ensureSettingsSchema(db);
-  await db
-    .prepare(
-      `INSERT INTO site_settings (id, features_title, features_json, cta_label, whatsapp_number, whatsapp_message, updated_at)
-       VALUES (1, ?, ?, ?, ?, ?, datetime('now'))
-       ON CONFLICT(id) DO UPDATE SET
-         features_title = excluded.features_title,
-         features_json = excluded.features_json,
-         cta_label = excluded.cta_label,
-         whatsapp_number = excluded.whatsapp_number,
-         whatsapp_message = excluded.whatsapp_message,
-         updated_at = datetime('now')`
-    )
-    .bind(
-      input.featuresTitle.trim() || DEFAULT_SETTINGS.featuresTitle,
-      JSON.stringify(input.features),
-      input.ctaLabel.trim() || DEFAULT_SETTINGS.ctaLabel,
-      input.whatsappNumber.trim() || DEFAULT_SETTINGS.whatsappNumber,
-      input.whatsappMessage.trim() || DEFAULT_SETTINGS.whatsappMessage
-    )
-    .run();
+  await withSettingsTable(db, async () => {
+    await db
+      .prepare(
+        `INSERT INTO site_settings (id, features_title, features_json, cta_label, whatsapp_number, whatsapp_message, updated_at)
+         VALUES (1, ?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(id) DO UPDATE SET
+           features_title = excluded.features_title,
+           features_json = excluded.features_json,
+           cta_label = excluded.cta_label,
+           whatsapp_number = excluded.whatsapp_number,
+           whatsapp_message = excluded.whatsapp_message,
+           updated_at = datetime('now')`
+      )
+      .bind(
+        input.featuresTitle.trim() || DEFAULT_SETTINGS.featuresTitle,
+        JSON.stringify(input.features),
+        input.ctaLabel.trim() || DEFAULT_SETTINGS.ctaLabel,
+        input.whatsappNumber.trim() || DEFAULT_SETTINGS.whatsappNumber,
+        input.whatsappMessage.trim() || DEFAULT_SETTINGS.whatsappMessage
+      )
+      .run();
+  });
 }
 
 export function buildWhatsappHref(phone: string, message: string): string {

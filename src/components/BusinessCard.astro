@@ -17,9 +17,15 @@ interface Props {
 
 const { card, publicUrl, demoNav } = Astro.props;
 
+const fullName = `${card.firstName} ${card.lastName}`.trim();
 const firstInitial = card.initials.slice(0, 1);
 const restInitials = card.initials.slice(1);
 const roleLine = card.company ? `${card.role} · ${card.company}` : card.role;
+const displayUrl = publicUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+const isSquareAvatar = card.vcard.avatarShape === 'square';
+const hasAvatarImage = Boolean(card.avatarUrl);
+const scheduleText = card.vcard.schedule?.trim() || '';
+const booking = card.vcard.booking?.url ? card.vcard.booking : null;
 
 const contactIcons: Record<string, string> = {
   phone: 'fas fa-phone',
@@ -42,67 +48,101 @@ const socialIcons: Record<string, string> = {
   web: 'fas fa-globe',
 };
 
-const fallbackEmail =
-  card.vcard.email ||
-  card.contacts.find((c) => c.type === 'email')?.value ||
-  'pagos@bellodesign.cl';
+const qrColorDark = card.theme.accent3 || card.theme.accent || '#0a0a0f';
 
-const bank = {
-  holderName: card.vcard.bank?.holderName || `${card.firstName} ${card.lastName}`,
-  rut: card.vcard.bank?.rut || '18.452.910-K',
-  bankName: card.vcard.bank?.bankName || 'Banco de Chile',
-  accountType: card.vcard.bank?.accountType || 'Cuenta Corriente',
-  accountNumber: card.vcard.bank?.accountNumber || '00-123-45678-90',
-  email: card.vcard.bank?.email || fallbackEmail,
-};
-
-const transferText = [
-  'DATOS DE TRANSFERENCIA',
-  `Nombre: ${bank.holderName}`,
-  `RUT: ${bank.rut}`,
-  `Banco: ${bank.bankName}`,
-  `Tipo de cuenta: ${bank.accountType}`,
-  `N° de cuenta: ${bank.accountNumber}`,
-  `Correo: ${bank.email}`,
-].join('\n');
-
-const qrSvg = await QRCode.toString(transferText, {
+const cardQrSvg = await QRCode.toString(publicUrl, {
   type: 'svg',
   margin: 1,
   color: {
-    dark: card.theme.accent3 || card.theme.accent || '#0a0a0f',
+    dark: qrColorDark,
     light: '#ffffff',
   },
 });
+
+const rawBank = card.vcard.bank;
+const hasBank = Boolean(
+  rawBank && (rawBank.accountNumber?.trim() || rawBank.rut?.trim())
+);
+
+const fallbackEmail =
+  card.vcard.email ||
+  card.contacts.find((c) => c.type === 'email')?.value ||
+  '';
+
+const bank = hasBank
+  ? {
+      holderName: rawBank?.holderName?.trim() || fullName,
+      rut: rawBank?.rut?.trim() || '',
+      bankName: rawBank?.bankName?.trim() || '',
+      accountType: rawBank?.accountType?.trim() || '',
+      accountNumber: rawBank?.accountNumber?.trim() || '',
+      email: rawBank?.email?.trim() || fallbackEmail,
+    }
+  : null;
+
+const transferText = bank
+  ? [
+      'DATOS DE TRANSFERENCIA',
+      `Nombre: ${bank.holderName}`,
+      bank.rut ? `RUT: ${bank.rut}` : '',
+      bank.bankName ? `Banco: ${bank.bankName}` : '',
+      bank.accountType ? `Tipo de cuenta: ${bank.accountType}` : '',
+      bank.accountNumber ? `N° de cuenta: ${bank.accountNumber}` : '',
+      bank.email ? `Correo: ${bank.email}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
+  : '';
+
+const bankQrSvg =
+  bank && transferText
+    ? await QRCode.toString(transferText, {
+        type: 'svg',
+        margin: 1,
+        color: {
+          dark: qrColorDark,
+          light: '#ffffff',
+        },
+      })
+    : '';
+
+const servicesBlock = card.vcard.services;
+const serviceItems = servicesBlock?.items?.filter((item) => Boolean(item.name?.trim())) ?? [];
+const hasServices = serviceItems.length > 0;
+const servicesButtonLabel = servicesBlock?.buttonLabel?.trim() || 'Servicios y Especialidades';
+const servicesTitle = servicesBlock?.title?.trim() || 'Servicios y Soluciones';
+const servicesIntro = servicesBlock?.intro?.trim() || '';
+
+const whatsappContact = card.contacts.find((c) => c.type === 'whatsapp');
+const rawWaDigits = (whatsappContact?.value || card.vcard.phone || '').replace(/[^\d]/g, '');
+const defaultWaMessage = `Hola ${card.firstName}, vi tus servicios en tu tarjeta digital y me gustaría cotizar.`;
+const servicesWhatsappHref = rawWaDigits
+  ? `https://wa.me/${rawWaDigits}?text=${encodeURIComponent(defaultWaMessage)}`
+  : whatsappContact?.href || '';
+
+const canLeadExchange =
+  card.vcard.leadExchange !== false && Boolean(rawWaDigits || fallbackEmail);
 ---
 
 <div class={`tpl-${card.template}`} id="card-root">
   <div class="stage"></div>
-  <div class="blobs">
+  <div class="blobs" aria-hidden="true">
     <div class="blob b1"></div>
     <div class="blob b2"></div>
     <div class="blob b3"></div>
   </div>
-  <div class="grain"></div>
+  <div class="grain" aria-hidden="true"></div>
 
   <main class="wrapper">
-    <article class="card" aria-label={`Tarjeta de ${card.firstName} ${card.lastName}`}>
-      <button
-        type="button"
-        class="mode-toggle"
-        id="mode-toggle-btn"
-        aria-label="Cambiar modo claro u oscuro"
-        title="Modo claro / oscuro"
-      >
-        <i class="fas fa-circle-half-stroke"></i>
-      </button>
-
+    <article class="card" aria-label={`Tarjeta de ${fullName}`}>
       <div class="avatar-wrap">
-        <div class="avatar">
-          <div class="ring"></div>
+        <div
+          class={`avatar ${isSquareAvatar ? 'avatar--square' : ''} ${hasAvatarImage ? 'avatar--has-image' : ''}`}
+        >
+          <div class="ring" aria-hidden="true"></div>
           <div class="avatar-inner">
             {card.avatarUrl ? (
-              <img src={card.avatarUrl} alt={`${card.firstName} ${card.lastName}`} />
+              <img src={card.avatarUrl} alt={fullName} loading="eager" decoding="async" />
             ) : (
               <>
                 {firstInitial}
@@ -120,71 +160,166 @@ const qrSvg = await QRCode.toString(transferText, {
         <p class="role">{roleLine}</p>
       </div>
 
-      <p class="bio">{card.bio}</p>
+      <p class="bio bio--clamp">{card.bio}</p>
 
       {card.tags.length > 0 && (
-        <div class="tags">
+        <div class="tags" aria-label="Especialidades">
           {card.tags.map((tag) => (
             <span class="tag">{tag}</span>
           ))}
         </div>
       )}
 
-      <div class="quick-actions">
-        <a
-          class="btn-primary"
-          id="save-vcard-btn"
-          href={`/vcard/${card.slug}`}
-          style="text-decoration: none;"
-        >
-          <i class="fas fa-address-card"></i>
-          <span>Guardar contacto</span>
-        </a>
+      {scheduleText && (
+        <div class="schedule-wrap">
+          <span class="schedule-pill">
+            <span class="schedule-dot" aria-hidden="true"></span>
+            <span>{scheduleText}</span>
+          </span>
+        </div>
+      )}
 
-        <button
-          type="button"
-          class="btn-qr"
-          id="open-qr-btn"
-          aria-label="Mostrar código QR"
-          title="Ver código QR"
-        >
-          <i class="fas fa-qrcode"></i>
-        </button>
-      </div>
-
-      <div class="divider">
+      <div class="divider" aria-hidden="true">
         <div class="line"></div>
         <div class="dot"></div>
         <div class="line"></div>
       </div>
 
       <div class="contacts">
+        {hasServices && (
+          <button
+            type="button"
+            class="contact-btn services-trigger-btn"
+            id="open-services-btn"
+            aria-haspopup="dialog"
+          >
+            <div class="contact-icon services-trigger-icon" aria-hidden="true">
+              <i class="fas fa-layer-group"></i>
+            </div>
+            <div class="contact-text">
+              <span class="contact-label">
+                Servicios · {serviceItems.length} {serviceItems.length === 1 ? 'opción' : 'opciones'}
+              </span>
+              <span class="contact-value">{servicesButtonLabel}</span>
+            </div>
+            <span class="services-trigger-pill">
+              <span>Ver</span>
+              <i class="fas fa-chevron-right" aria-hidden="true"></i>
+            </span>
+          </button>
+        )}
+
+        {booking && (
+          <a
+            class="contact-btn booking-trigger-btn"
+            href={booking.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div class="contact-icon" aria-hidden="true">
+              <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="contact-text">
+              <span class="contact-label">Reserva Online</span>
+              <span class="contact-value">{booking.label}</span>
+            </div>
+            <span class="services-trigger-pill">
+              <span>Agendar</span>
+              <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </span>
+          </a>
+        )}
+
         {card.contacts.map((item) => {
           const isCopy = item.action === 'copy' || !item.href;
-          return (
-            <a
+          return isCopy ? (
+            <button
+              type="button"
               class="contact-btn"
-              href={isCopy ? '#' : item.href}
-              target={isCopy ? undefined : '_blank'}
-              rel={isCopy ? undefined : 'noopener noreferrer'}
-              data-action={isCopy ? 'copy' : 'link'}
+              data-action="copy"
               data-value={item.value}
+              aria-label={`Copiar ${item.label}: ${item.value}`}
             >
-              <div class="contact-icon">
+              <div class="contact-icon" aria-hidden="true">
                 <i class={contactIcons[item.type] ?? 'fas fa-link'}></i>
               </div>
               <div class="contact-text">
                 <span class="contact-label">{item.label}</span>
                 <span class="contact-value">{item.value}</span>
               </div>
-              <i class={`contact-arrow fas ${isCopy ? 'fa-copy' : 'fa-arrow-right'}`}></i>
+              <i class="contact-arrow fas fa-copy" aria-hidden="true"></i>
+            </button>
+          ) : (
+            <a
+              class="contact-btn"
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="contact-icon" aria-hidden="true">
+                <i class={contactIcons[item.type] ?? 'fas fa-link'}></i>
+              </div>
+              <div class="contact-text">
+                <span class="contact-label">{item.label}</span>
+                <span class="contact-value">{item.value}</span>
+              </div>
+              <i class="contact-arrow fas fa-arrow-right" aria-hidden="true"></i>
             </a>
           );
         })}
       </div>
 
+      <div class={`quick-actions ${hasBank ? 'quick-actions--triple' : ''}`}>
+        <div class={`quick-actions__main ${canLeadExchange ? 'quick-actions__main--split' : ''}`}>
+          <a
+            class="btn-primary"
+            id="save-vcard-btn"
+            href={`/vcard/${card.slug}`}
+            style="text-decoration: none;"
+          >
+            <i class="fas fa-address-card" aria-hidden="true"></i>
+            <span>Guardar contacto</span>
+          </a>
+
+          {canLeadExchange && (
+            <button
+              type="button"
+              class="btn-exchange"
+              id="open-lead-btn"
+              aria-haspopup="dialog"
+              title={`Enviar mis datos a ${card.firstName}`}
+            >
+              <i class="fas fa-paper-plane" aria-hidden="true"></i>
+              <span>Enviar datos</span>
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          class="btn-qr"
+          id="open-qr-btn"
+          aria-label="Compartir tarjeta por código QR"
+          title="Compartir QR de la tarjeta"
+        >
+          <i class="fas fa-qrcode" aria-hidden="true"></i>
+        </button>
+
+        {hasBank && (
+          <button
+            type="button"
+            class="btn-qr"
+            id="open-bank-btn"
+            aria-label="Ver datos de transferencia bancaria"
+            title="Datos de transferencia"
+          >
+            <i class="fas fa-building-columns" aria-hidden="true"></i>
+          </button>
+        )}
+      </div>
+
       {card.socials.length > 0 && (
-        <div class="socials">
+        <div class="socials" aria-label="Redes sociales">
           {card.socials.map((s) => (
             <a
               class="social-btn"
@@ -194,14 +329,52 @@ const qrSvg = await QRCode.toString(transferText, {
               aria-label={s.label ?? s.platform}
               title={s.label ?? s.platform}
             >
-              <i class={socialIcons[s.platform] ?? 'fas fa-link'}></i>
+              <i class={socialIcons[s.platform] ?? 'fas fa-link'} aria-hidden="true"></i>
             </a>
           ))}
         </div>
       )}
 
       <footer class="footer">
-        <span>© {card.brandYear}</span>
+        <span>© <span data-auto-year>{card.brandYear}</span></span>
+        <button
+          type="button"
+          class="mode-toggle"
+          id="mode-toggle-btn"
+          aria-label="Cambiar modo claro u oscuro"
+          aria-pressed="false"
+          title="Cambiar modo claro / oscuro"
+        >
+          <svg
+            class="mode-icon mode-icon--sun"
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg
+            class="mode-icon mode-icon--moon"
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
         <a class="brand" href="/">{card.brandName}</a>
       </footer>
     </article>
@@ -210,7 +383,7 @@ const qrSvg = await QRCode.toString(transferText, {
       <>
         <div class="demo-bar" aria-label="Acciones de demostración">
           <a class="demo-bar__home" href="/">
-            <i class="fas fa-arrow-left"></i>
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
             <span>Volver al home</span>
           </a>
           <a
@@ -219,8 +392,8 @@ const qrSvg = await QRCode.toString(transferText, {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <i class="fab fa-whatsapp"></i>
-            <span>Cotizar tarjeta personalizada</span>
+            <i class="fab fa-whatsapp" aria-hidden="true"></i>
+            <span>Solicitar mi VUC personalizada</span>
           </a>
         </div>
 
@@ -231,66 +404,323 @@ const qrSvg = await QRCode.toString(transferText, {
           data-next={demoNav.nextHref}
         >
           <a class="demo-switcher__btn" href={demoNav.prevHref} aria-label="Modelo anterior">
-            <i class="fas fa-chevron-left"></i>
+            <i class="fas fa-chevron-left" aria-hidden="true"></i>
           </a>
           <span class="demo-switcher__label">{demoNav.currentLabel} · Desliza</span>
           <a class="demo-switcher__btn" href={demoNav.nextHref} aria-label="Modelo siguiente">
-            <i class="fas fa-chevron-right"></i>
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
           </a>
         </nav>
       </>
     )}
   </main>
 
+  {hasServices && (
+    <dialog class="services-dialog" id="services-dialog" aria-labelledby="services-dialog-title">
+      <div class="dialog-surface">
+        <div class="services-dialog__header">
+          <span class="qr-badge">
+            <i class="fas fa-layer-group" aria-hidden="true"></i>
+            <span>{card.company || fullName}</span>
+          </span>
+          <button
+            type="button"
+            class="modal-icon-close"
+            data-close-services
+            aria-label="Cerrar servicios"
+          >
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <h2 id="services-dialog-title">{servicesTitle}</h2>
+        {servicesIntro && <p class="services-dialog__intro">{servicesIntro}</p>}
+
+        <div class="services-toolbar" id="services-toolbar" hidden>
+          <span id="services-selected-count">0 seleccionados</span>
+          <button type="button" class="services-clear-btn" id="clear-services-btn">
+            Limpiar selección
+          </button>
+        </div>
+
+        <div class="services-scroll-wrap">
+          <div class="services-modal-list" id="services-selectable-list">
+            {serviceItems.map((srv) => (
+              <button
+                type="button"
+                class="service-item-card"
+                data-service-item
+                data-service-name={srv.name}
+                aria-pressed="false"
+              >
+                <div class="service-item-card__check" aria-hidden="true">
+                  <i class="fas fa-check"></i>
+                </div>
+                <div class="service-item-card__body">
+                  <div class="service-item-card__top">
+                    <h3>{srv.name}</h3>
+                    {srv.badge && <span class="service-item-card__badge">{srv.badge}</span>}
+                  </div>
+                  {srv.description && <p>{srv.description}</p>}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class={`qr-dialog-actions ${servicesWhatsappHref ? '' : 'qr-dialog-actions--single'}`}>
+          {servicesWhatsappHref && (
+            <a
+              class="qr-copy"
+              id="quote-services-wa-btn"
+              href={servicesWhatsappHref}
+              data-wa-digits={rawWaDigits}
+              data-first-name={card.firstName}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="text-decoration: none;"
+            >
+              <i class="fab fa-whatsapp" aria-hidden="true"></i>
+              <span id="quote-services-wa-label">Cotizar por WhatsApp</span>
+            </a>
+          )}
+          <button type="button" class="qr-close" data-close-services>Cerrar</button>
+        </div>
+      </div>
+    </dialog>
+  )}
+
+  {canLeadExchange && (
+    <dialog class="services-dialog lead-dialog" id="lead-dialog" aria-labelledby="lead-dialog-title">
+      <div class="dialog-surface">
+        <div class="services-dialog__header">
+          <span class="qr-badge">
+            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+            <span>Intercambio de Contacto</span>
+          </span>
+          <button
+            type="button"
+            class="modal-icon-close"
+            data-close-lead
+            aria-label="Cerrar formulario"
+          >
+            <i class="fas fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <h2 id="lead-dialog-title">Enviar mis datos a {card.firstName}</h2>
+        <p class="services-dialog__intro">
+          Completa tus datos para iniciar conversación directa con tu información lista.
+        </p>
+
+        <form
+          class="lead-form"
+          id="lead-exchange-form"
+          data-wa-digits={rawWaDigits}
+          data-email={fallbackEmail}
+          data-first-name={card.firstName}
+        >
+          <div class="lead-field">
+            <label for="lead_name">Tu nombre *</label>
+            <input
+              id="lead_name"
+              name="lead_name"
+              type="text"
+              required
+              autocomplete="name"
+              placeholder="Ej: Martín Soto"
+            />
+          </div>
+          <div class="lead-field">
+            <label for="lead_company">Empresa o rubro (opcional)</label>
+            <input
+              id="lead_company"
+              name="lead_company"
+              type="text"
+              autocomplete="organization"
+              placeholder="Ej: Constructora Sur"
+            />
+          </div>
+          <div class="lead-field">
+            <label for="lead_contact">Tu teléfono o correo *</label>
+            <input
+              id="lead_contact"
+              name="lead_contact"
+              type="text"
+              required
+              placeholder="Ej: +56 9 1234 5678"
+            />
+          </div>
+          <div class="lead-field">
+            <label for="lead_note">Motivo o mensaje breve (opcional)</label>
+            <input
+              id="lead_note"
+              name="lead_note"
+              type="text"
+              placeholder="Ej: Nos conocimos en la reunión de hoy"
+            />
+          </div>
+
+          <div class="qr-dialog-actions" style="margin-top: 14px;">
+            <button type="submit" class="qr-copy">
+              <i class={rawWaDigits ? 'fab fa-whatsapp' : 'fas fa-envelope'} aria-hidden="true"></i>
+              <span>{rawWaDigits ? 'Enviar por WhatsApp' : 'Enviar por Correo'}</span>
+            </button>
+            <button type="button" class="qr-close" data-close-lead>Cerrar</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  )}
+
   <dialog class="qr-dialog" id="qr-dialog">
-    <span class="qr-badge">
-      <i class="fas fa-building-columns"></i>
-      <span>Datos de Transferencia</span>
-    </span>
-    <h2>{bank.holderName}</h2>
-    <p>Escanea el QR o copia los datos para transferir</p>
+    <div class="dialog-surface">
+      {hasBank && (
+        <div class="qr-tabs" role="tablist" aria-label="Opciones de código QR">
+          <button
+            type="button"
+            role="tab"
+            class="qr-tab active"
+            data-qr-tab="share"
+            aria-selected="true"
+          >
+            <i class="fas fa-qrcode" aria-hidden="true"></i>
+            <span>Compartir VUC</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="qr-tab"
+            data-qr-tab="bank"
+            aria-selected="false"
+          >
+            <i class="fas fa-building-columns" aria-hidden="true"></i>
+            <span>Transferencia</span>
+          </button>
+        </div>
+      )}
 
-    <div class="qr-frame">
-      <div class="qr-box" set:html={qrSvg} />
-    </div>
+      <section class="qr-panel active" data-qr-panel="share">
+        <span class="qr-badge">
+          <i class="fas fa-qrcode" aria-hidden="true"></i>
+          <span>Tarjeta Digital VUC</span>
+        </span>
+        <h2>{fullName}</h2>
+        <p>Escanea con la cámara para abrir esta tarjeta</p>
 
-    <div class="qr-bank-details">
-      <div><span>RUT</span><strong>{bank.rut}</strong></div>
-      <div><span>Banco</span><strong>{bank.bankName}</strong></div>
-      <div><span>Tipo</span><strong>{bank.accountType}</strong></div>
-      <div><span>Cuenta</span><strong>{bank.accountNumber}</strong></div>
-      <div><span>Correo</span><strong>{bank.email}</strong></div>
-    </div>
+        <div class="qr-frame">
+          <div class="qr-box" set:html={cardQrSvg} />
+        </div>
 
-    <div class="qr-dialog-actions">
-      <button type="button" class="qr-copy" id="copy-bank-btn" data-transfer={transferText}>
-        <i class="fas fa-copy"></i>
-        <span>Copiar datos</span>
-      </button>
-      <button type="button" class="qr-close" id="close-qr-btn">Cerrar</button>
+        <div class="qr-url-pill">
+          <i class="fas fa-link" aria-hidden="true"></i>
+          <span>{displayUrl}</span>
+        </div>
+
+        <div class="qr-dialog-actions">
+          <button
+            type="button"
+            class="qr-copy"
+            id="share-card-btn"
+            data-url={publicUrl}
+            data-title={`${fullName} · ${card.brandName}`}
+          >
+            <i class="fas fa-share-nodes" aria-hidden="true"></i>
+            <span id="share-card-btn-label">Compartir enlace</span>
+          </button>
+          <button type="button" class="qr-close" data-close-qr>Cerrar</button>
+        </div>
+      </section>
+
+      {hasBank && bank && (
+        <section class="qr-panel" data-qr-panel="bank">
+          <span class="qr-badge">
+            <i class="fas fa-building-columns" aria-hidden="true"></i>
+            <span>Datos de Transferencia</span>
+          </span>
+          <h2>{bank.holderName}</h2>
+          <p>Copia los datos en un toque o escanea el QR</p>
+
+          <div class="qr-frame qr-frame--compact">
+            <div class="qr-box" set:html={bankQrSvg} />
+          </div>
+
+          <div class="qr-bank-details">
+            {bank.rut && <div><span>RUT</span><strong>{bank.rut}</strong></div>}
+            {bank.bankName && <div><span>Banco</span><strong>{bank.bankName}</strong></div>}
+            {bank.accountType && <div><span>Tipo</span><strong>{bank.accountType}</strong></div>}
+            {bank.accountNumber && <div><span>Cuenta</span><strong>{bank.accountNumber}</strong></div>}
+            {bank.email && <div><span>Correo</span><strong>{bank.email}</strong></div>}
+          </div>
+
+          <div class="qr-dialog-actions">
+            <button type="button" class="qr-copy" id="copy-bank-btn" data-transfer={transferText}>
+              <i class="fas fa-copy" aria-hidden="true"></i>
+              <span id="copy-bank-btn-label">Copiar datos</span>
+            </button>
+            <button type="button" class="qr-close" data-close-qr>Cerrar</button>
+          </div>
+        </section>
+      )}
     </div>
   </dialog>
 
-  <div class="toast" id="toast" role="status" aria-live="polite">
-    <i class="fas fa-check-circle"></i>
+  <div class="toast" id="toast" popover="manual" role="status" aria-live="polite">
+    <i class="fas fa-check-circle" aria-hidden="true"></i>
     <span id="toast-msg">Copiado al portapapeles</span>
   </div>
 </div>
 
 <script>
-  const toast = document.getElementById('toast');
+  const yearEl = document.querySelector<HTMLElement>('[data-auto-year]');
+  if (yearEl) {
+    const dynamicYear = Math.max(2027, new Date().getFullYear());
+    const current = Number(yearEl.textContent) || dynamicYear;
+    yearEl.textContent = String(Math.max(current, dynamicYear));
+  }
+
+  const toast = document.getElementById('toast') as (HTMLElement & {
+    showPopover?: () => void;
+    hidePopover?: () => void;
+  }) | null;
   const toastMsg = document.getElementById('toast-msg');
   let toastTimer: number | undefined;
 
   function showToast(msg: string) {
     if (!toast || !toastMsg) return;
     toastMsg.textContent = msg;
+    try {
+      toast.showPopover?.();
+    } catch {
+      // Ignorar si ya está visible en top-layer
+    }
     toast.classList.add('show');
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2200);
+    toastTimer = window.setTimeout(() => {
+      toast.classList.remove('show');
+      window.setTimeout(() => {
+        if (!toast.classList.contains('show')) {
+          try {
+            toast.hidePopover?.();
+          } catch {
+            // Ignorar
+          }
+        }
+      }, 350);
+    }, 2200);
   }
 
-  document.querySelectorAll<HTMLAnchorElement>('.contact-btn[data-action="copy"]').forEach((btn) => {
+  function flashButtonLabel(labelEl: HTMLElement | null, tempText: string) {
+    if (!labelEl) return;
+    const original = labelEl.dataset.origText || labelEl.textContent || '';
+    labelEl.dataset.origText = original;
+    labelEl.textContent = tempText;
+    window.setTimeout(() => {
+      labelEl.textContent = original;
+    }, 1800);
+  }
+
+  document.querySelectorAll<HTMLElement>('.contact-btn[data-action="copy"]').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
       const value = btn.dataset.value ?? '';
@@ -309,22 +739,232 @@ const qrSvg = await QRCode.toString(transferText, {
     showToast('Abriendo contacto (.vcf)...');
   });
 
-  const qrDialog = document.getElementById('qr-dialog') as HTMLDialogElement | null;
-  const openQrBtn = document.getElementById('open-qr-btn');
-  const closeQrBtn = document.getElementById('close-qr-btn');
-  const copyBankBtn = document.getElementById('copy-bank-btn') as HTMLButtonElement | null;
+  function bindSafeBackdropClose(dialog: HTMLDialogElement | null) {
+    if (!dialog) return;
+    const surface = dialog.querySelector<HTMLElement>('.dialog-surface');
+    if (!surface) return;
 
-  openQrBtn?.addEventListener('click', () => qrDialog?.showModal());
-  closeQrBtn?.addEventListener('click', () => qrDialog?.close());
-  qrDialog?.addEventListener('click', (e) => {
-    if (e.target === qrDialog) qrDialog.close();
+    let startedOnBackdrop = false;
+
+    dialog.addEventListener('pointerdown', (e) => {
+      startedOnBackdrop = e.target === dialog && !surface.contains(e.target as Node);
+    });
+
+    dialog.addEventListener('click', (e) => {
+      if (!startedOnBackdrop) return;
+      startedOnBackdrop = false;
+      if (e.detail === 0 || e.target !== dialog || surface.contains(e.target as Node)) return;
+
+      const rect = surface.getBoundingClientRect();
+      const clickedOutside =
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom;
+
+      if (clickedOutside) {
+        dialog.close();
+      }
+    });
+  }
+
+  const servicesDialog = document.getElementById('services-dialog') as HTMLDialogElement | null;
+  const openServicesBtn = document.getElementById('open-services-btn');
+
+  openServicesBtn?.addEventListener('click', () => {
+    servicesDialog?.showModal();
   });
 
+  document.querySelectorAll<HTMLButtonElement>('[data-close-services]').forEach((btn) => {
+    btn.addEventListener('click', () => servicesDialog?.close());
+  });
+
+  bindSafeBackdropClose(servicesDialog);
+
+  const serviceCards = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-service-item]')
+  );
+  const quoteWaBtn = document.getElementById('quote-services-wa-btn') as HTMLAnchorElement | null;
+  const quoteWaLabel = document.getElementById('quote-services-wa-label');
+  const servicesToolbar = document.getElementById('services-toolbar');
+  const servicesCountEl = document.getElementById('services-selected-count');
+  const clearServicesBtn = document.getElementById('clear-services-btn');
+
+  function updateServicesWhatsappLink() {
+    const selected = serviceCards
+      .filter((el) => el.classList.contains('active'))
+      .map((el) => el.dataset.serviceName?.trim())
+      .filter((name): name is string => Boolean(name));
+
+    if (servicesToolbar && servicesCountEl) {
+      if (selected.length > 0) {
+        servicesToolbar.hidden = false;
+        servicesCountEl.textContent =
+          selected.length === 1 ? '1 servicio seleccionado' : `${selected.length} servicios seleccionados`;
+      } else {
+        servicesToolbar.hidden = true;
+      }
+    }
+
+    if (!quoteWaBtn) return;
+    const digits = quoteWaBtn.dataset.waDigits ?? '';
+    const firstName = quoteWaBtn.dataset.firstName ?? '';
+    if (!digits) return;
+
+    let msg = `Hola ${firstName}, vi tus servicios en tu tarjeta digital y me gustaría cotizar.`;
+    if (selected.length > 0) {
+      const bullets = selected.map((s) => `• ${s}`).join('\n');
+      msg = `Hola ${firstName}, vi tu tarjeta digital y me interesa cotizar:\n${bullets}`;
+      if (quoteWaLabel) {
+        quoteWaLabel.textContent = `Cotizar (${selected.length})`;
+      }
+    } else if (quoteWaLabel) {
+      quoteWaLabel.textContent = 'Cotizar por WhatsApp';
+    }
+
+    quoteWaBtn.href = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  }
+
+  serviceCards.forEach((itemBtn) => {
+    itemBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nextActive = !itemBtn.classList.contains('active');
+      itemBtn.classList.toggle('active', nextActive);
+      itemBtn.setAttribute('aria-pressed', nextActive ? 'true' : 'false');
+      updateServicesWhatsappLink();
+    });
+  });
+
+  clearServicesBtn?.addEventListener('click', () => {
+    serviceCards.forEach((el) => {
+      el.classList.remove('active');
+      el.setAttribute('aria-pressed', 'false');
+    });
+    updateServicesWhatsappLink();
+  });
+
+  // Modal de intercambio de contacto ("Enviar mis datos")
+  const leadDialog = document.getElementById('lead-dialog') as HTMLDialogElement | null;
+  const openLeadBtn = document.getElementById('open-lead-btn');
+  const leadForm = document.getElementById('lead-exchange-form') as HTMLFormElement | null;
+
+  openLeadBtn?.addEventListener('click', () => {
+    leadDialog?.showModal();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-close-lead]').forEach((btn) => {
+    btn.addEventListener('click', () => leadDialog?.close());
+  });
+
+  bindSafeBackdropClose(leadDialog);
+
+  leadForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(leadForm);
+    const name = String(data.get('lead_name') ?? '').trim();
+    const company = String(data.get('lead_company') ?? '').trim();
+    const contact = String(data.get('lead_contact') ?? '').trim();
+    const note = String(data.get('lead_note') ?? '').trim();
+    if (!name || !contact) return;
+
+    const digits = leadForm.dataset.waDigits ?? '';
+    const email = leadForm.dataset.email ?? '';
+    const firstName = leadForm.dataset.firstName ?? '';
+
+    const lines = [
+      `Hola ${firstName}, te dejo mis datos desde tu tarjeta VUC:`,
+      `• Nombre: ${name}`,
+      company ? `• Empresa: ${company}` : '',
+      `• Contacto: ${contact}`,
+      note ? `• Mensaje: ${note}` : '',
+    ].filter(Boolean);
+
+    const message = lines.join('\n');
+
+    if (digits) {
+      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    } else if (email) {
+      const subject = encodeURIComponent(`Contacto desde tu tarjeta VUC: ${name}`);
+      window.open(`mailto:${email}?subject=${subject}&body=${encodeURIComponent(message)}`, '_self');
+    }
+
+    leadDialog?.close();
+    leadForm.reset();
+    showToast('Abriendo envío de tus datos...');
+  });
+
+  const qrDialog = document.getElementById('qr-dialog') as HTMLDialogElement | null;
+  const openQrBtn = document.getElementById('open-qr-btn');
+  const openBankBtn = document.getElementById('open-bank-btn');
+  const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-qr-tab]'));
+  const tabPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-qr-panel]'));
+
+  function setQrTab(tabId: 'share' | 'bank') {
+    tabButtons.forEach((btn) => {
+      const isActive = btn.dataset.qrTab === tabId;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    tabPanels.forEach((panel) => {
+      panel.classList.toggle('active', panel.dataset.qrPanel === tabId);
+    });
+  }
+
+  openQrBtn?.addEventListener('click', () => {
+    setQrTab('share');
+    qrDialog?.showModal();
+  });
+
+  openBankBtn?.addEventListener('click', () => {
+    setQrTab('bank');
+    qrDialog?.showModal();
+  });
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.qrTab === 'bank' ? 'bank' : 'share';
+      setQrTab(targetTab);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-close-qr]').forEach((btn) => {
+    btn.addEventListener('click', () => qrDialog?.close());
+  });
+
+  bindSafeBackdropClose(qrDialog);
+
+  const shareCardBtn = document.getElementById('share-card-btn') as HTMLButtonElement | null;
+  const shareCardBtnLabel = document.getElementById('share-card-btn-label');
+  shareCardBtn?.addEventListener('click', async () => {
+    const shareUrl = shareCardBtn.dataset.url ?? window.location.href;
+    const shareTitle = shareCardBtn.dataset.title ?? document.title;
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      flashButtonLabel(shareCardBtnLabel, '¡Enlace copiado!');
+      showToast('Enlace de tarjeta copiado');
+    } catch {
+      showToast('No se pudo copiar el enlace');
+    }
+  });
+
+  const copyBankBtn = document.getElementById('copy-bank-btn') as HTMLButtonElement | null;
+  const copyBankBtnLabel = document.getElementById('copy-bank-btn-label');
   copyBankBtn?.addEventListener('click', async () => {
     const text = copyBankBtn.dataset.transfer ?? '';
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
+      flashButtonLabel(copyBankBtnLabel, '¡Datos copiados!');
       showToast('Datos de transferencia copiados');
     } catch {
       showToast('No se pudo copiar');
@@ -337,13 +977,45 @@ const qrSvg = await QRCode.toString(transferText, {
     cardRoot?.classList.contains('tpl-minimal-light') ||
     cardRoot?.classList.contains('tpl-monochrome-ink');
 
+  function isCardLight(): boolean {
+    if (!cardRoot) return false;
+    return (
+      cardRoot.classList.contains('mode-light') ||
+      (isDefaultLight && !cardRoot.classList.contains('mode-dark'))
+    );
+  }
+
+  function syncModeToggleAria() {
+    if (!modeToggleBtn) return;
+    const light = isCardLight();
+    modeToggleBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
+    const nextLabel = light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+    modeToggleBtn.setAttribute('aria-label', nextLabel);
+    modeToggleBtn.setAttribute('title', nextLabel);
+  }
+
+  try {
+    const savedMode = window.sessionStorage.getItem('vuc_color_mode');
+    if (cardRoot && (savedMode === 'light' || savedMode === 'dark')) {
+      cardRoot.classList.remove('mode-light', 'mode-dark');
+      cardRoot.classList.add(savedMode === 'light' ? 'mode-light' : 'mode-dark');
+    }
+  } catch {
+    // sessionStorage bloqueado
+  }
+  syncModeToggleAria();
+
   modeToggleBtn?.addEventListener('click', () => {
     if (!cardRoot) return;
-    const currentlyLight =
-      cardRoot.classList.contains('mode-light') ||
-      (isDefaultLight && !cardRoot.classList.contains('mode-dark'));
+    const nextLight = !isCardLight();
     cardRoot.classList.remove('mode-light', 'mode-dark');
-    cardRoot.classList.add(currentlyLight ? 'mode-dark' : 'mode-light');
+    cardRoot.classList.add(nextLight ? 'mode-light' : 'mode-dark');
+    try {
+      window.sessionStorage.setItem('vuc_color_mode', nextLight ? 'light' : 'dark');
+    } catch {
+      // Ignorar
+    }
+    syncModeToggleAria();
   });
 
   const demoSwitcher = document.querySelector<HTMLElement>('.demo-switcher');
@@ -354,6 +1026,7 @@ const qrSvg = await QRCode.toString(transferText, {
     cardRoot.addEventListener(
       'touchstart',
       (e) => {
+        if (servicesDialog?.open || qrDialog?.open || leadDialog?.open) return;
         startX = e.touches[0]?.clientX ?? 0;
         startY = e.touches[0]?.clientY ?? 0;
       },
@@ -361,6 +1034,7 @@ const qrSvg = await QRCode.toString(transferText, {
     );
 
     cardRoot.addEventListener('touchend', (e) => {
+      if (servicesDialog?.open || qrDialog?.open || leadDialog?.open) return;
       const endX = e.changedTouches[0]?.clientX ?? 0;
       const endY = e.changedTouches[0]?.clientY ?? 0;
       const dx = endX - startX;

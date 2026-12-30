@@ -1,7 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BusinessCard from '../../components/BusinessCard.astro';
-import { getDb, TEMPLATES, type CardRecord, type CardTemplate } from '../../lib/cards';
+import {
+  getDb,
+  getDynamicBrandYear,
+  PUBLIC_CACHE_CONTROL,
+  TEMPLATES,
+  type CardRecord,
+  type CardTemplate,
+} from '../../lib/cards';
 import { buildWhatsappHref, getSiteSettings } from '../../lib/settings';
 import '../../styles/card.css';
 
@@ -13,6 +20,8 @@ if (!tpl) {
   return Astro.redirect('/');
 }
 
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+
 const prevTpl = TEMPLATES[(idx - 1 + TEMPLATES.length) % TEMPLATES.length];
 const nextTpl = TEMPLATES[(idx + 1) % TEMPLATES.length];
 
@@ -20,7 +29,7 @@ const db = getDb(Astro.locals);
 const settings = await getSiteSettings(db);
 const demoWhatsappHref = buildWhatsappHref(
   settings.whatsappNumber,
-  `Hola, quiero cotizar una tarjeta personalizada (modelo ${tpl.name})`
+  `Hola, quiero solicitar mi tarjeta VUC personalizada (plantilla ${tpl.name})`
 );
 
 const demoNav = {
@@ -30,6 +39,10 @@ const demoNav = {
   whatsappHref: demoWhatsappHref,
 };
 
+const baseOrigin = Astro.url;
+const publicUrl = new URL(`/demo/${tpl.id}`, baseOrigin).toString();
+const currentYear = getDynamicBrandYear();
+
 const demoCard: CardRecord = {
   id: 0,
   slug: `demo-${tpl.id}`,
@@ -38,10 +51,10 @@ const demoCard: CardRecord = {
   lastName: 'Rojas',
   initials: 'CR',
   avatarUrl: '',
-  role: 'Directora de Marca',
-  company: 'Bello Design',
-  bio: `Vista demo de la plantilla ${tpl.name}. Puedes alternar entre modo claro y oscuro arriba a la derecha.`,
-  tags: [tpl.name, 'Diseño', 'QR & NFC', 'vCard'],
+  role: 'Consultora de Servicios',
+  company: 'Soluciones Pro',
+  bio: 'Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.',
+  tags: ['Asesoría', 'Proyectos', 'Soporte', 'Cotizaciones'],
   theme: {
     accent: tpl.accent,
     accent2: tpl.accent2,
@@ -50,21 +63,21 @@ const demoCard: CardRecord = {
   contacts: [
     {
       type: 'whatsapp',
-      label: 'WhatsApp',
+      label: 'WhatsApp Directo',
       value: '+56 9 8765 4321',
       href: 'https://wa.me/56987654321',
       action: 'link',
     },
     {
       type: 'email',
-      label: 'Email',
-      value: 'hola@bellodesign.cl',
+      label: 'Correo Comercial',
+      value: 'contacto@solucionespro.cl',
       action: 'copy',
     },
     {
       type: 'website',
-      label: 'Catálogo',
-      value: 'cardpro.rbellodesign.workers.dev',
+      label: 'Sitio Web',
+      value: 'solucionespro.cl',
       href: '/',
       action: 'link',
     },
@@ -73,28 +86,62 @@ const demoCard: CardRecord = {
     { platform: 'instagram', url: 'https://instagram.com/', label: 'Instagram' },
     { platform: 'facebook', url: 'https://facebook.com/', label: 'Facebook' },
     { platform: 'linkedin', url: 'https://linkedin.com/', label: 'LinkedIn' },
-    { platform: 'behance', url: 'https://behance.net/', label: 'Behance' },
   ],
   vcard: {
     phone: '+56 9 8765 4321',
-    email: 'hola@bellodesign.cl',
-    organization: 'Bello Design',
-    title: 'Directora de Marca',
-    website: new URL(`/demo/${tpl.id}`, Astro.site ?? Astro.url).toString(),
+    email: 'contacto@solucionespro.cl',
+    organization: 'Soluciones Pro',
+    title: 'Consultora de Servicios',
+    website: publicUrl,
+    schedule: 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno',
+    leadExchange: true,
+    bank: {
+      holderName: 'Camila Rojas · Soluciones Pro',
+      rut: '18.452.910-K',
+      bankName: 'Banco de Chile',
+      accountType: 'Cuenta Corriente',
+      accountNumber: '00-123-45678-90',
+      email: 'pagos@solucionespro.cl',
+    },
+    services: {
+      buttonLabel: 'Ver catálogo de servicios',
+      title: 'Nuestros Servicios',
+      intro: 'Marca uno o más para cotizar directo por WhatsApp.',
+      items: [
+        {
+          name: 'Diagnóstico y Asesoría Inicial',
+          badge: 'Evaluación',
+          description: 'Revisión de necesidades, levantamiento técnico y propuesta detallada sin compromiso.',
+        },
+        {
+          name: 'Ejecución de Servicio a Medida',
+          badge: 'Proyectos',
+          description: 'Desarrollo e implementación completa con plazos definidos y garantía de calidad.',
+        },
+        {
+          name: 'Plan de Mantención y Soporte',
+          badge: 'Mensual',
+          description: 'Acompañamiento continuo, visitas preventivas y atención prioritaria todo el año.',
+        },
+        {
+          name: 'Atención Express / Urgencias',
+          badge: '24–48 hrs',
+          description: 'Respuesta rápida para requerimientos puntuales o asistencia prioritaria en terreno.',
+        },
+      ],
+    },
   },
-  brandName: 'By Bello Design',
-  brandYear: 2027,
+  brandName: 'VUC.cl',
+  brandYear: currentYear,
   isActive: true,
   createdAt: '',
   updatedAt: '',
 };
-
-const publicUrl = new URL(`/demo/${tpl.id}`, Astro.site ?? Astro.url).toString();
 ---
 
 <BaseLayout
-  title={`Demo ${tpl.name} · CardPro`}
-  description={tpl.description}
+  title={`Camila Rojas · Demo ${tpl.name} · VUC.cl`}
+  description={demoCard.bio}
   url={publicUrl}
   theme={demoCard.theme}
 >

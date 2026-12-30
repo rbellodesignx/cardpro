@@ -1,20 +1,23 @@
 {
-  "name": "k4rd",
-  "version": "1.0.0",
-  "description": "Plataforma de tarjetas de presentación digitales",
+  "name": "vuc",
+  "version": "1.1.0",
+  "description": "VUC.cl · Plataforma de tarjetas de presentación digitales e identidad profesional",
   "type": "module",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "tsc --noEmit",
     "generate-types": "cf workers types",
     "deploy": "cf deploy"
   },
   "keywords": [
+    "vuc",
     "digital-business-card",
+    "nfc",
     "vcard",
-    "astro"
+    "astro",
+    "cloudflare"
   ],
   "license": "MIT",
   "dependencies": {
