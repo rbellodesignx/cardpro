@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import BusinessCard from '../components/BusinessCard.astro';
 import { getCardBySlug, getDb, PUBLIC_CACHE_CONTROL } from '../lib/cards';
 import { resolveOgImageUrl } from '../lib/media';
+import { getCardOgMeta, ogExtensionForContentType } from '../lib/og-store';
 import '../styles/card.css';
 
 const { slug } = Astro.params;
@@ -23,7 +24,15 @@ const baseOrigin = Astro.url;
 const fullName = `${card.firstName} ${card.lastName}`.trim();
 const roleSummary = card.company ? `${card.role} en ${card.company}` : card.role;
 const publicUrl = new URL(`/${card.slug}`, baseOrigin).toString();
-const ogImage = resolveOgImageUrl(card.avatarUrl, baseOrigin);
+
+const ogMeta = await getCardOgMeta(db, card.slug);
+const ogImage = ogMeta
+  ? new URL(
+      `/og/${card.slug}.${ogExtensionForContentType(ogMeta.contentType)}?v=${ogMeta.version}`,
+      baseOrigin
+    ).toString()
+  : resolveOgImageUrl(card.avatarUrl, baseOrigin);
+const ogImageType = ogMeta ? ogMeta.contentType : undefined;
 ---
 
 <BaseLayout
@@ -31,6 +40,10 @@ const ogImage = resolveOgImageUrl(card.avatarUrl, baseOrigin);
   description={`${roleSummary} — ${card.bio}`}
   url={publicUrl}
   image={ogImage}
+  imageType={ogImageType}
+  imageWidth={1200}
+  imageHeight={630}
+  imageAlt={`${fullName} — ${roleSummary} · Un producto VUC.cl`}
   theme={card.theme}
 >
   <BusinessCard card={card} publicUrl={publicUrl} />

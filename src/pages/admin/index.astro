@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import { deleteCard, getDb, listCards, TEMPLATES, toggleCardActive } from '../../lib/cards';
+import { deleteCardOgImage, listCardOgCardIds } from '../../lib/og-store';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
   return Astro.redirect('/admin/login');
@@ -21,6 +22,7 @@ if (Astro.request.method === 'POST') {
   if (Number.isFinite(id) && id > 0) {
     if (action === 'delete') {
       await deleteCard(db, id);
+      await deleteCardOgImage(db, id);
     } else if (action === 'toggle') {
       const nextActive = String(form.get('nextActive')) === '1';
       await toggleCardActive(db, id, nextActive);
@@ -30,6 +32,8 @@ if (Astro.request.method === 'POST') {
 }
 
 const cards = await listCards(db, false);
+const ogReadyIds = await listCardOgCardIds(db);
+const missingOgCount = cards.filter((c) => !ogReadyIds.has(c.id)).length;
 const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
 ---
 
@@ -41,7 +45,12 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
         <span>Admin Privado ({cards.length})</span>
       </div>
 
-      <div class="admin-actions">
+      <div class="admin-actions" style="flex-wrap: wrap;">
+        <button type="button" class="btn" id="regen-all-og-btn">
+          {missingOgCount > 0
+            ? `Generar vistas WhatsApp (${missingOgCount})`
+            : 'Regenerar vistas WhatsApp'}
+        </button>
         <a class="btn" href="/" target="_blank">Ver Portada</a>
         <a class="btn" href="/admin/settings">Portada & WhatsApp</a>
         <a class="btn btn--primary" href="/admin/new">+ Nueva Tarjeta</a>
@@ -51,6 +60,8 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
       </div>
     </header>
 
+    <div id="og-batch-status" class="alert" style="display:none; background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.35); color:#bbf7d0;"></div>
+
     <div class="cards-grid">
       {cards.length === 0 ? (
         <div class="panel">
@@ -59,76 +70,103 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
           </p>
         </div>
       ) : (
-        cards.map((card) => (
-          <div class="card-row">
-            <div class="card-row__info">
-              <div class="card-row__avatar" style={`color: ${card.theme.accent2}; overflow: hidden;`}>
-                {card.avatarUrl ? (
-                  <img
-                    src={card.avatarUrl}
-                    alt={`${card.firstName} ${card.lastName}`}
-                    style="width:100%; height:100%; object-fit:cover;"
-                    loading="lazy"
-                  />
-                ) : (
-                  card.initials
-                )}
-              </div>
-              <div>
-                <h2 class="card-row__name">
-                  {card.firstName} {card.lastName}
-                </h2>
-                <div class="card-row__meta">
-                  <span>vuc.cl/{card.slug}</span>
-                  <span>·</span>
-                  <span>{card.role}{card.company ? ` (${card.company})` : ''}</span>
-                  <span class="pill">{tplName(card.template)}</span>
-                  <span class={`pill ${card.isActive ? 'pill--active' : 'pill--paused'}`}>
-                    {card.isActive ? 'Activa' : 'Pausada'}
-                  </span>
+        cards.map((card) => {
+          const hasOg = ogReadyIds.has(card.id);
+          const ogMetaPayload = JSON.stringify({
+            id: card.id,
+            slug: card.slug,
+            template: card.template,
+            firstName: card.firstName,
+            lastName: card.lastName,
+            initials: card.initials,
+            avatarShape: card.vcard.avatarShape ?? 'circle',
+            role: card.role,
+            company: card.company,
+            bio: card.bio,
+            accent: card.theme.accent,
+            accent2: card.theme.accent2,
+            accent3: card.theme.accent3,
+          });
+          return (
+            <div class="card-row" data-og-card={ogMetaPayload}>
+              <div class="card-row__info">
+                <div class="card-row__avatar" style={`color: ${card.theme.accent2}; overflow: hidden;`}>
+                  {card.avatarUrl ? (
+                    <img
+                      src={card.avatarUrl}
+                      alt={`${card.firstName} ${card.lastName}`}
+                      data-og-avatar
+                      style="width:100%; height:100%; object-fit:cover;"
+                    />
+                  ) : (
+                    card.initials
+                  )}
+                </div>
+                <div>
+                  <h2 class="card-row__name">
+                    {card.firstName} {card.lastName}
+                  </h2>
+                  <div class="card-row__meta">
+                    <span>vuc.cl/{card.slug}</span>
+                    <span>·</span>
+                    <span>{card.role}{card.company ? ` (${card.company})` : ''}</span>
+                    <span class="pill">{tplName(card.template)}</span>
+                    <span class={`pill ${card.isActive ? 'pill--active' : 'pill--paused'}`}>
+                      {card.isActive ? 'Activa' : 'Pausada'}
+                    </span>
+                    <span
+                      class={`pill ${hasOg ? 'pill--active' : ''}`}
+                      data-og-badge
+                      title="Estado de la imagen personalizada para WhatsApp"
+                    >
+                      {hasOg ? 'OG WhatsApp OK' : 'Sin preview OG'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="card-row__controls">
-              <button
-                type="button"
-                class="btn btn--sm copy-slug-btn"
-                data-slug={card.slug}
-              >
-                Copiar link
-              </button>
-              <a class="btn btn--sm" href={`/${card.slug}`} target="_blank">
-                Abrir
-              </a>
-              <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>
-                Editar
-              </a>
-              <form method="POST">
-                <input type="hidden" name="action" value="toggle" />
-                <input type="hidden" name="id" value={card.id} />
-                <input type="hidden" name="nextActive" value={card.isActive ? '0' : '1'} />
-                <button type="submit" class="btn btn--sm">
-                  {card.isActive ? 'Pausar' : 'Activar'}
+              <div class="card-row__controls">
+                <button
+                  type="button"
+                  class="btn btn--sm copy-slug-btn"
+                  data-slug={card.slug}
+                >
+                  Copiar link
                 </button>
-              </form>
-              <form
-                method="POST"
-                onsubmit="return confirm('¿Eliminar esta tarjeta permanentemente?');"
-              >
-                <input type="hidden" name="action" value="delete" />
-                <input type="hidden" name="id" value={card.id} />
-                <button type="submit" class="btn btn--danger btn--sm">Eliminar</button>
-              </form>
+                <a class="btn btn--sm" href={`/${card.slug}`} target="_blank">
+                  Abrir
+                </a>
+                <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>
+                  Editar
+                </a>
+                <form method="POST">
+                  <input type="hidden" name="action" value="toggle" />
+                  <input type="hidden" name="id" value={card.id} />
+                  <input type="hidden" name="nextActive" value={card.isActive ? '0' : '1'} />
+                  <button type="submit" class="btn btn--sm">
+                    {card.isActive ? 'Pausar' : 'Activar'}
+                  </button>
+                </form>
+                <form
+                  method="POST"
+                  onsubmit="return confirm('¿Eliminar esta tarjeta permanentemente?');"
+                >
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="id" value={card.id} />
+                  <button type="submit" class="btn btn--danger btn--sm">Eliminar</button>
+                </form>
+              </div>
             </div>
-          </div>
-        ))
+          );
+        })
       )}
     </div>
   </div>
 </AdminLayout>
 
 <script>
+  import { renderCardOgDataUrl, type OgRenderData } from '../../lib/og-renderer';
+
   document.querySelectorAll<HTMLButtonElement>('.copy-slug-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const slug = btn.dataset.slug;
@@ -145,5 +183,68 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
         // Ignore clipboard errors
       }
     });
+  });
+
+  const regenBtn = document.getElementById('regen-all-og-btn') as HTMLButtonElement | null;
+  const statusBox = document.getElementById('og-batch-status');
+
+  regenBtn?.addEventListener('click', async () => {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('.card-row[data-og-card]'));
+    if (rows.length === 0) return;
+
+    regenBtn.disabled = true;
+    const origLabel = regenBtn.textContent ?? '';
+    let okCount = 0;
+    let failCount = 0;
+
+    if (statusBox) {
+      statusBox.style.display = 'block';
+      statusBox.textContent = `Generando vistas previas estilo tarjeta (0 / ${rows.length})...`;
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const raw = row.dataset.ogCard;
+      if (!raw) continue;
+
+      try {
+        const meta = JSON.parse(raw) as OgRenderData & { id: number };
+        const imgEl = row.querySelector<HTMLImageElement>('img[data-og-avatar]');
+        const dataUrl = await renderCardOgDataUrl(meta, imgEl);
+
+        const res = await fetch('/api/og/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cardId: meta.id, imageDataUrl: dataUrl }),
+        });
+
+        if (res.ok) {
+          okCount++;
+          const badge = row.querySelector<HTMLElement>('[data-og-badge]');
+          if (badge) {
+            badge.textContent = 'OG WhatsApp OK';
+            badge.classList.add('pill--active');
+          }
+        } else {
+          failCount++;
+        }
+      } catch {
+        failCount++;
+      }
+
+      if (statusBox) {
+        statusBox.textContent = `Generando vistas previas estilo tarjeta (${i + 1} / ${rows.length})...`;
+      }
+    }
+
+    if (statusBox) {
+      statusBox.textContent =
+        failCount === 0
+          ? `¡Listo! ${okCount} vista(s) previa(s) de WhatsApp actualizadas correctamente.`
+          : `Actualizadas: ${okCount}. Con error: ${failCount}.`;
+    }
+
+    regenBtn.textContent = failCount === 0 ? 'Regenerar vistas WhatsApp' : origLabel;
+    regenBtn.disabled = false;
   });
 </script>

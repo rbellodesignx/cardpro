@@ -4,6 +4,7 @@ import AdminCardForm from '../../components/AdminCardForm.astro';
 import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import { createCard, getDb, validateCardSlug, type CardInput } from '../../lib/cards';
 import { parseCardForm } from '../../lib/form-parser';
+import { saveCardOgImage } from '../../lib/og-store';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
   return Astro.redirect('/admin/login');
@@ -19,6 +20,7 @@ if (Astro.request.method === 'POST') {
   } else {
     const form = await Astro.request.formData();
     const input = parseCardForm(form);
+    const ogImageData = String(form.get('ogImageData') ?? '');
     draftCard = input;
 
     try {
@@ -29,7 +31,10 @@ if (Astro.request.method === 'POST') {
         Astro.response.status = 400;
       } else {
         input.slug = slugCheck.slug;
-        await createCard(db, input);
+        const newId = await createCard(db, input);
+        if (ogImageData && newId > 0) {
+          await saveCardOgImage(db, newId, input.slug, ogImageData);
+        }
         return Astro.redirect('/admin');
       }
     } catch (e) {

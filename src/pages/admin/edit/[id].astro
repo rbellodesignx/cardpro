@@ -11,6 +11,7 @@ import {
   type CardRecord,
 } from '../../../lib/cards';
 import { parseCardForm } from '../../../lib/form-parser';
+import { saveCardOgImage, syncCardOgSlug } from '../../../lib/og-store';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
   return Astro.redirect('/admin/login');
@@ -37,6 +38,7 @@ if (Astro.request.method === 'POST') {
   } else {
     const form = await Astro.request.formData();
     const input = parseCardForm(form);
+    const ogImageData = String(form.get('ogImageData') ?? '');
     formCard = input;
 
     try {
@@ -47,6 +49,11 @@ if (Astro.request.method === 'POST') {
       } else {
         input.slug = slugCheck.slug;
         await updateCard(db, id, input);
+        if (ogImageData) {
+          await saveCardOgImage(db, id, input.slug, ogImageData);
+        } else {
+          await syncCardOgSlug(db, id, input.slug);
+        }
         return Astro.redirect('/admin');
       }
     } catch (e) {

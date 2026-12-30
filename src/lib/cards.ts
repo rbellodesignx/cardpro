@@ -104,6 +104,7 @@ export const RESERVED_SLUGS = new Set([
   'media',
   'mi-tarjeta',
   'new',
+  'og',
   'og-vuc-png',
   'planes',
   'pricing',

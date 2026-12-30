@@ -530,6 +530,24 @@ const templateThemesJson = JSON.stringify(
     </div>
   </div>
 
+  <div class="form-section">
+    <h2>Vista Previa al Compartir en WhatsApp (1200 × 630)</h2>
+    <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
+      Se genera y guarda automáticamente como una tarjeta personalizada con el nombre, cargo y <strong>Un producto VUC.cl</strong> cada vez que guardas.
+    </p>
+    <input type="hidden" id="ogImageData" name="ogImageData" value="" />
+    <div style="max-width:520px; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:var(--surface-2); aspect-ratio:1200/630; display:flex; align-items:center; justify-content:center;">
+      <img
+        id="ogPreviewImg"
+        alt="Vista previa para WhatsApp"
+        style="width:100%; height:100%; object-fit:cover; display:none;"
+      />
+      <span id="ogPreviewPlaceholder" style="font-size:12.5px; color:var(--muted);">
+        Escribe el nombre y cargo para previsualizar la tarjeta...
+      </span>
+    </div>
+  </div>
+
   <div class="form-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
     <div style="display:flex; flex-direction:column; gap:8px;">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
@@ -612,6 +630,8 @@ const templateThemesJson = JSON.stringify(
 </template>
 
 <script>
+  import { renderCardOgDataUrl } from '../lib/og-renderer';
+
   const formEl = document.getElementById('admin-card-form') as HTMLFormElement | null;
   const isNewCard = formEl?.dataset.isNew === 'true';
   const templateThemes: Record<string, { accent: string; accent2: string; accent3: string }> =
@@ -977,5 +997,95 @@ const templateThemesJson = JSON.stringify(
     if (avatarUrl) avatarUrl.value = '';
     updateAvatarPreview('');
     setUploadStatus('');
+    scheduleOgPreview();
   });
+
+  // === Generador automático de vista previa OG estilo tarjeta para WhatsApp ===
+  const ogImageDataInput = document.getElementById('ogImageData') as HTMLInputElement | null;
+  const ogPreviewImg = document.getElementById('ogPreviewImg') as HTMLImageElement | null;
+  const ogPreviewPlaceholder = document.getElementById('ogPreviewPlaceholder');
+  const avatarShapeSelect = document.getElementById('avatarShape') as HTMLSelectElement | null;
+  const bioInput = document.getElementById('bio') as HTMLTextAreaElement | null;
+
+  let ogRenderTimer: number | undefined;
+  let ogRenderSeq = 0;
+
+  async function refreshOgPreview(): Promise<string> {
+    const seq = ++ogRenderSeq;
+    const dataUrl = await renderCardOgDataUrl(
+      {
+        slug: slugInput?.value.trim() || toSlug(`${firstNameInput?.value ?? ''} ${lastNameInput?.value ?? ''}`) || 'tu-nombre',
+        template: templateSelect?.value || 'lumen-dark',
+        firstName: firstNameInput?.value.trim() || 'Nombre',
+        lastName: lastNameInput?.value.trim() || 'Apellido',
+        initials: initialsInput?.value.trim() || '',
+        avatarUrl: avatarUrl?.value.trim() || '',
+        avatarShape: avatarShapeSelect?.value === 'square' ? 'square' : 'circle',
+        role: roleInput?.value.trim() || 'Tu Cargo o Especialidad',
+        company: companyInput?.value.trim() || '',
+        bio: bioInput?.value.trim() || '',
+        accent: accentInput?.value || '#ff7a45',
+        accent2: accent2Input?.value || '#ffb347',
+        accent3: accent3Input?.value || '#e63946',
+      },
+      avatarPreview && avatarPreview.style.display !== 'none' ? avatarPreview : null
+    );
+
+    if (seq === ogRenderSeq) {
+      if (ogImageDataInput) ogImageDataInput.value = dataUrl;
+      if (ogPreviewImg) {
+        ogPreviewImg.src = dataUrl;
+        ogPreviewImg.style.display = 'block';
+      }
+      if (ogPreviewPlaceholder) ogPreviewPlaceholder.style.display = 'none';
+    }
+    return dataUrl;
+  }
+
+  function scheduleOgPreview() {
+    window.clearTimeout(ogRenderTimer);
+    ogRenderTimer = window.setTimeout(() => {
+      void refreshOgPreview();
+    }, 220);
+  }
+
+  [
+    firstNameInput,
+    lastNameInput,
+    slugInput,
+    initialsInput,
+    roleInput,
+    companyInput,
+    bioInput,
+    avatarUrl,
+    accentInput,
+    accent2Input,
+    accent3Input,
+  ].forEach((el) => {
+    el?.addEventListener('input', scheduleOgPreview);
+  });
+
+  [templateSelect, avatarShapeSelect].forEach((el) => {
+    el?.addEventListener('change', scheduleOgPreview);
+  });
+
+  avatarPreview?.addEventListener('load', scheduleOgPreview);
+
+  let submittingWithOg = false;
+  formEl?.addEventListener('submit', async (e) => {
+    if (submittingWithOg) return;
+    e.preventDefault();
+    submittingWithOg = true;
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const dataUrl = await refreshOgPreview();
+      if (ogImageDataInput) ogImageDataInput.value = dataUrl;
+    } catch {
+      // Si falla Canvas, permitir igualmente guardar la tarjeta
+    }
+    formEl.submit();
+  });
+
+  // Render inicial de vista previa OG
+  scheduleOgPreview();
 </script>

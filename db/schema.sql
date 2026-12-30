@@ -30,3 +30,12 @@ CREATE TABLE IF NOT EXISTS site_settings (
   whatsapp_message TEXT NOT NULL DEFAULT 'Hola, quiero solicitar mi tarjeta digital en VUC.cl',
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS card_og_images (
+  card_id INTEGER PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  content_type TEXT NOT NULL DEFAULT 'image/jpeg',
+  image_base64 TEXT NOT NULL,
+  version TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
