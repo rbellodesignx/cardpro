@@ -116,6 +116,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
                 <span><i class="fab fa-instagram"></i></span>
                 <span><i class="fab fa-facebook-f"></i></span>
                 <span><i class="fab fa-linkedin-in"></i></span>
+                <span><i class={tpl.defaultMode === 'light' ? 'fas fa-moon' : 'fas fa-sun'}></i></span>
               </div>
               <span class="deck-card__cta" style={`color: ${tpl.accent2};`}>
                 <span>Probar {tpl.name}</span>
@@ -168,11 +169,11 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
           <span>{settings.ctaLabel}</span>
         </a>
 
-        <footer class="footer">
+        <footer class="footer footer--with-toggle">
           <span>© <span id="home-auto-year">{currentYear}</span></span>
           <button
             type="button"
-            class="mode-toggle"
+            class="social-btn mode-toggle mode-toggle--compact"
             id="home-mode-btn"
             aria-label="Cambiar a modo claro"
             aria-pressed="false"

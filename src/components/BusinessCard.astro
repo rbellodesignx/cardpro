@@ -304,28 +304,23 @@ const canLeadExchange =
         </button>
       </div>
 
-      {card.socials.length > 0 && (
-        <div class="socials" aria-label="Redes sociales">
-          {card.socials.map((s) => (
-            <a
-              class="social-btn"
-              href={s.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={s.label ?? s.platform}
-              title={s.label ?? s.platform}
-            >
-              <i class={socialIcons[s.platform] ?? 'fas fa-link'} aria-hidden="true"></i>
-            </a>
-          ))}
-        </div>
-      )}
+      <div class="socials" aria-label="Redes sociales y apariencia">
+        {card.socials.map((s) => (
+          <a
+            class="social-btn"
+            href={s.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={s.label ?? s.platform}
+            title={s.label ?? s.platform}
+          >
+            <i class={socialIcons[s.platform] ?? 'fas fa-link'} aria-hidden="true"></i>
+          </a>
+        ))}
 
-      <footer class="footer">
-        <span>© <span data-auto-year>{card.brandYear}</span></span>
         <button
           type="button"
-          class="mode-toggle"
+          class="social-btn mode-toggle"
           id="mode-toggle-btn"
           aria-label="Cambiar modo claro u oscuro"
           aria-pressed="false"
@@ -334,8 +329,8 @@ const canLeadExchange =
           <svg
             class="mode-icon mode-icon--sun"
             viewBox="0 0 24 24"
-            width="14"
-            height="14"
+            width="15"
+            height="15"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -349,8 +344,8 @@ const canLeadExchange =
           <svg
             class="mode-icon mode-icon--moon"
             viewBox="0 0 24 24"
-            width="14"
-            height="14"
+            width="15"
+            height="15"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -361,6 +356,10 @@ const canLeadExchange =
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
           </svg>
         </button>
+      </div>
+
+      <footer class="footer">
+        <span>© <span data-auto-year>{card.brandYear}</span></span>
         <a class="brand" href="/">{card.brandName}</a>
       </footer>
     </article>
