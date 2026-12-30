@@ -28,13 +28,6 @@ export default defineConfig({
 			// MEDIA: bindings.r2({
 			// 	name: "vuc-media",
 			// }),
-			LOGIN_LIMITER: bindings.rateLimit({
-				namespace: "1001",
-				simple: {
-					limit: 8,
-					period: 60,
-				},
-			}),
 			ASSETS: bindings.assets(),
 		},
 	},

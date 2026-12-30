@@ -1,8 +1,8 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import {
-  checkLoginRateLimit,
   createSessionCookie,
+  hasConfiguredPassword,
   isAuthenticated,
   verifyPassword,
   verifySameOrigin,
@@ -12,15 +12,17 @@ if (await isAuthenticated(Astro.request, Astro.locals)) {
   return Astro.redirect('/admin');
 }
 
+const passwordConfigured = hasConfiguredPassword(Astro.locals);
 let error = '';
 
 if (Astro.request.method === 'POST') {
   if (!verifySameOrigin(Astro.request)) {
     error = 'Solicitud inválida. Recarga la página e inténtalo de nuevo.';
     Astro.response.status = 403;
-  } else if (!(await checkLoginRateLimit(Astro.request))) {
-    error = 'Demasiados intentos seguidos. Espera un minuto antes de volver a intentar.';
-    Astro.response.status = 429;
+  } else if (!passwordConfigured) {
+    error =
+      'El Worker aún no detecta ADMIN_PASSWORD. Agrégala en Cloudflare → Workers & Pages → cardpro → Settings → Variables and Secrets.';
+    Astro.response.status = 500;
   } else {
     const form = await Astro.request.formData();
     const password = String(form.get('password') ?? '');
@@ -35,9 +37,10 @@ if (Astro.request.method === 'POST') {
           },
         });
       }
-      error = 'Faltan variables de seguridad en el servidor (ADMIN_PASSWORD / SESSION_SECRET).';
+      error = 'No se pudo generar la sesión de seguridad.';
       Astro.response.status = 500;
     } else {
+      await new Promise((resolve) => setTimeout(resolve, 350));
       error = 'Contraseña incorrecta.';
       Astro.response.status = 401;
     }
@@ -52,6 +55,12 @@ if (Astro.request.method === 'POST') {
         <h1>VUC.cl</h1>
         <span>Admin</span>
       </div>
+
+      {!passwordConfigured && !error && (
+        <div class="alert">
+          Falta configurar <strong>ADMIN_PASSWORD</strong> en Cloudflare (Workers &amp; Pages → cardpro → Settings → Variables and Secrets).
+        </div>
+      )}
 
       {error && <div class="alert">{error}</div>}
 

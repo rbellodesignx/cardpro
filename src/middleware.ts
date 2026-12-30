@@ -11,8 +11,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   const response = await next();
-  const headers = new Headers(response.headers);
 
+  // Preservar intactas las respuestas de redirección (Set-Cookie de login/logout)
+  if (response.status >= 300 && response.status < 400) {
+    return response;
+  }
+
+  const headers = new Headers(response.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
