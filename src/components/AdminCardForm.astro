@@ -258,23 +258,31 @@ const currentYear = getDynamicBrandYear();
     <div class="repeat-list" id="services-list">
       {serviceItems.map((srv) => (
         <div class="repeat-row repeat-row--service">
+          <select name="service_icon">
+            <option value="fa-clipboard-check" selected={srv.icon === 'fa-clipboard-check'}>Diagnóstico / Check</option>
+            <option value="fa-gears" selected={srv.icon === 'fa-gears'}>Proyecto / Gestión</option>
+            <option value="fa-shield-halved" selected={srv.icon === 'fa-shield-halved'}>Soporte / Mantención</option>
+            <option value="fa-bolt" selected={srv.icon === 'fa-bolt'}>Express / Rápido</option>
+            <option value="fa-briefcase" selected={!srv.icon || srv.icon === 'fa-briefcase'}>Servicio / Negocio</option>
+            <option value="fa-wand-magic-sparkles" selected={srv.icon === 'fa-wand-magic-sparkles'}>Diseño / Creativo</option>
+            <option value="fa-screwdriver-wrench" selected={srv.icon === 'fa-screwdriver-wrench'}>Técnico / Terreno</option>
+            <option value="fa-heart-pulse" selected={srv.icon === 'fa-heart-pulse'}>Salud / Bienestar</option>
+            <option value="fa-scale-balanced" selected={srv.icon === 'fa-scale-balanced'}>Legal / Asesoría</option>
+            <option value="fa-house" selected={srv.icon === 'fa-house'}>Inmobiliaria / Hogar</option>
+            <option value="fa-store" selected={srv.icon === 'fa-store'}>Comercio / Local</option>
+            <option value="fa-calendar-check" selected={srv.icon === 'fa-calendar-check'}>Sesión / Reserva</option>
+          </select>
           <input
             name="service_name"
             type="text"
-            placeholder="Nombre del servicio (ej: Branding)"
+            placeholder="Nombre del servicio (ej: Diagnóstico Inicial)"
             value={srv.name}
           />
           <input
             name="service_badge"
             type="text"
-            placeholder="Precio / Etiqueta opcional (ej: Desde $150.000)"
+            placeholder="Etiqueta / Precio opcional (ej: Mensual)"
             value={srv.badge ?? ''}
-          />
-          <input
-            name="service_desc"
-            type="text"
-            placeholder="Descripción breve del servicio"
-            value={srv.description}
           />
           <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
         </div>
@@ -477,9 +485,22 @@ const currentYear = getDynamicBrandYear();
 
 <template id="service-row-tpl">
   <div class="repeat-row repeat-row--service">
-    <input name="service_name" type="text" placeholder="Nombre del servicio (ej: Branding)" />
-    <input name="service_badge" type="text" placeholder="Precio / Etiqueta opcional" />
-    <input name="service_desc" type="text" placeholder="Descripción breve del servicio" />
+    <select name="service_icon">
+      <option value="fa-clipboard-check">Diagnóstico / Check</option>
+      <option value="fa-gears">Proyecto / Gestión</option>
+      <option value="fa-shield-halved">Soporte / Mantención</option>
+      <option value="fa-bolt">Express / Rápido</option>
+      <option value="fa-briefcase" selected>Servicio / Negocio</option>
+      <option value="fa-wand-magic-sparkles">Diseño / Creativo</option>
+      <option value="fa-screwdriver-wrench">Técnico / Terreno</option>
+      <option value="fa-heart-pulse">Salud / Bienestar</option>
+      <option value="fa-scale-balanced">Legal / Asesoría</option>
+      <option value="fa-house">Inmobiliaria / Hogar</option>
+      <option value="fa-store">Comercio / Local</option>
+      <option value="fa-calendar-check">Sesión / Reserva</option>
+    </select>
+    <input name="service_name" type="text" placeholder="Nombre del servicio" />
+    <input name="service_badge" type="text" placeholder="Etiqueta / Precio opcional" />
     <button type="button" class="btn btn--danger btn--sm remove-row-btn">Quitar</button>
   </div>
 </template>

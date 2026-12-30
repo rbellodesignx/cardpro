@@ -179,19 +179,19 @@ export function parseCardForm(form: FormData): CardInput {
   const servicesButtonLabel = capitalizeSentence(str(form, 'services_button_label'));
   const servicesTitle = capitalizeSentence(str(form, 'services_title'));
   const servicesIntro = capitalizeSentence(str(form, 'services_intro'));
+  const serviceIcons = form.getAll('service_icon');
   const serviceNames = form.getAll('service_name');
   const serviceBadges = form.getAll('service_badge');
-  const serviceDescs = form.getAll('service_desc');
 
   const serviceItems: CardServiceItem[] = [];
   for (let i = 0; i < serviceNames.length; i++) {
     const name = capitalizeSentence(String(serviceNames[i] ?? '').trim());
-    const description = capitalizeSentence(String(serviceDescs[i] ?? '').trim());
+    const icon = String(serviceIcons[i] ?? 'fa-briefcase').trim() || 'fa-briefcase';
     const badge = String(serviceBadges[i] ?? '').trim();
     if (!name) continue;
     serviceItems.push({
       name,
-      description,
+      icon,
       badge: badge || undefined,
     });
   }

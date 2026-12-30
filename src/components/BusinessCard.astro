@@ -197,9 +197,7 @@ const canLeadExchange =
               <i class="fas fa-layer-group"></i>
             </div>
             <div class="contact-text">
-              <span class="contact-label">
-                Servicios · {serviceItems.length} {serviceItems.length === 1 ? 'opción' : 'opciones'}
-              </span>
+              <span class="contact-label">Servicios</span>
               <span class="contact-value">{servicesButtonLabel}</span>
             </div>
             <span class="services-trigger-pill">
@@ -269,7 +267,7 @@ const canLeadExchange =
         })}
       </div>
 
-      <div class={`quick-actions ${hasBank ? 'quick-actions--triple' : ''}`}>
+      <div class="quick-actions">
         <div class={`quick-actions__main ${canLeadExchange ? 'quick-actions__main--split' : ''}`}>
           <a
             class="btn-primary"
@@ -299,23 +297,11 @@ const canLeadExchange =
           type="button"
           class="btn-qr"
           id="open-qr-btn"
-          aria-label="Compartir tarjeta por código QR"
-          title="Compartir QR de la tarjeta"
+          aria-label="Ver código QR y transferencia"
+          title="Código QR y datos de transferencia"
         >
           <i class="fas fa-qrcode" aria-hidden="true"></i>
         </button>
-
-        {hasBank && (
-          <button
-            type="button"
-            class="btn-qr"
-            id="open-bank-btn"
-            aria-label="Ver datos de transferencia bancaria"
-            title="Datos de transferencia"
-          >
-            <i class="fas fa-building-columns" aria-hidden="true"></i>
-          </button>
-        )}
       </div>
 
       {card.socials.length > 0 && (
@@ -393,7 +379,7 @@ const canLeadExchange =
             rel="noopener noreferrer"
           >
             <i class="fab fa-whatsapp" aria-hidden="true"></i>
-            <span>Solicitar mi VUC personalizada</span>
+            <span>Solicitar mi Tarjeta</span>
           </a>
         </div>
 
@@ -453,15 +439,15 @@ const canLeadExchange =
                 data-service-name={srv.name}
                 aria-pressed="false"
               >
-                <div class="service-item-card__check" aria-hidden="true">
-                  <i class="fas fa-check"></i>
+                <div class="service-item-card__icon" aria-hidden="true">
+                  <i class={`fas ${srv.icon || 'fa-briefcase'}`}></i>
                 </div>
                 <div class="service-item-card__body">
-                  <div class="service-item-card__top">
-                    <h3>{srv.name}</h3>
-                    {srv.badge && <span class="service-item-card__badge">{srv.badge}</span>}
-                  </div>
-                  {srv.description && <p>{srv.description}</p>}
+                  <h3>{srv.name}</h3>
+                  {srv.badge && <span class="service-item-card__badge">{srv.badge}</span>}
+                </div>
+                <div class="service-item-card__check" aria-hidden="true">
+                  <i class="fas fa-check"></i>
                 </div>
               </button>
             ))}
@@ -895,7 +881,6 @@ const canLeadExchange =
 
   const qrDialog = document.getElementById('qr-dialog') as HTMLDialogElement | null;
   const openQrBtn = document.getElementById('open-qr-btn');
-  const openBankBtn = document.getElementById('open-bank-btn');
   const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-qr-tab]'));
   const tabPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-qr-panel]'));
 
@@ -912,11 +897,6 @@ const canLeadExchange =
 
   openQrBtn?.addEventListener('click', () => {
     setQrTab('share');
-    qrDialog?.showModal();
-  });
-
-  openBankBtn?.addEventListener('click', () => {
-    setQrTab('bank');
     qrDialog?.showModal();
   });
 

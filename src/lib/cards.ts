@@ -174,8 +174,9 @@ export interface CardBank {
 
 export interface CardServiceItem {
   name: string;
-  description: string;
+  icon?: string;
   badge?: string;
+  description?: string;
 }
 
 export interface CardServices {
