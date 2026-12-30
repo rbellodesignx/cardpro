@@ -5,11 +5,8 @@ declare const __BUILD_SESSION_SECRET__: string | undefined;
 
 const COOKIE_NAME = 'vuc_session';
 
-function readEnvVar(name: 'ADMIN_PASSWORD' | 'SESSION_SECRET', locals?: App.Locals): string {
+function readEnvVar(name: 'ADMIN_PASSWORD' | 'SESSION_SECRET'): string {
   const workerEnv = env as unknown as Record<string, unknown>;
-  const localsEnv = (
-    locals as unknown as { runtime?: { env?: Record<string, unknown> } } | undefined
-  )?.runtime?.env;
   const nodeEnv =
     typeof process !== 'undefined' && process.env
       ? (process.env as Record<string, string | undefined>)
@@ -25,7 +22,6 @@ function readEnvVar(name: 'ADMIN_PASSWORD' | 'SESSION_SECRET', locals?: App.Loca
 
   const candidates = [
     workerEnv?.[name],
-    localsEnv?.[name],
     nodeEnv?.[name],
     import.meta.env?.[name],
     buildVal,
@@ -39,8 +35,8 @@ function readEnvVar(name: 'ADMIN_PASSWORD' | 'SESSION_SECRET', locals?: App.Loca
   return '';
 }
 
-function getConfiguredPassword(locals?: App.Locals): string | null {
-  const configured = readEnvVar('ADMIN_PASSWORD', locals);
+function getConfiguredPassword(_locals?: App.Locals): string | null {
+  const configured = readEnvVar('ADMIN_PASSWORD');
   if (configured) return configured;
 
   if (import.meta.env?.DEV) {
@@ -54,7 +50,7 @@ export function hasConfiguredPassword(locals?: App.Locals): boolean {
 }
 
 async function getSigningSecret(locals?: App.Locals): Promise<string | null> {
-  const explicitSecret = readEnvVar('SESSION_SECRET', locals);
+  const explicitSecret = readEnvVar('SESSION_SECRET');
   if (explicitSecret) return explicitSecret;
 
   const password = getConfiguredPassword(locals);
