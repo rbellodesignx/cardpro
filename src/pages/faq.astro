@@ -1,0 +1,60 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDb, PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
+import { FAQ_CATEGORIES } from '../lib/site-data';
+
+const db = getDb(Astro.locals);
+const settings = await getSiteSettings(db);
+const whatsappHref = buildWhatsappHref(
+  settings.whatsappNumber,
+  'Hola, tengo una consulta sobre las tarjetas digitales VUC.cl'
+);
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Preguntas Frecuentes · VUC.cl"
+  description="Resuelve todas tus dudas sobre compatibilidad NFC y QR, planes Pago Único y Anual, precios con IVA, factura electrónica, cambios y dominio propio."
+  activeNav="faq"
+>
+  <section class="site-container" style="max-width: 860px;">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Centro de dudas</span>
+      <h1>Preguntas <span class="vuc-grad-text">Frecuentes</span></h1>
+      <p>
+        Todo lo que necesitas saber antes y después de activar tu tarjeta digital VUC.cl.
+      </p>
+    </div>
+
+    {FAQ_CATEGORIES.map((category) => (
+      <section class="faq-group" id={category.id}>
+        <h2 class="faq-group__title">
+          <i class={`fas ${category.icon}`} aria-hidden="true"></i>
+          <span>{category.title}</span>
+        </h2>
+        <div class="faq-list">
+          {category.items.map((item) => (
+            <details class="faq-item">
+              <summary>{item.q}</summary>
+              <div class="faq-item__body">{item.a}</div>
+            </details>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <div class="s-cta-banner" style="margin-top: 38px;">
+      <h2>¿No encontraste tu respuesta?</h2>
+      <p>Escríbenos directamente y te respondemos en horario hábil.</p>
+      <div class="hero-actions" style="justify-content: center; margin-bottom: 0;">
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--whatsapp">
+          <i class="fab fa-whatsapp" aria-hidden="true"></i>
+          <span>Consultar por WhatsApp</span>
+        </a>
+        <a href="/soporte" class="s-btn">Ir a Soporte</a>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

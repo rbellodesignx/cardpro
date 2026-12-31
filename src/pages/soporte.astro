@@ -1,0 +1,111 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDb, PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
+import { SITE_CONTACT } from '../lib/site-data';
+
+const db = getDb(Astro.locals);
+const settings = await getSiteSettings(db);
+
+const waChangeHref = buildWhatsappHref(
+  settings.whatsappNumber,
+  'Hola Soporte VUC.cl, necesito actualizar datos en mi tarjeta vuc.cl/'
+);
+const waHelpHref = buildWhatsappHref(
+  settings.whatsappNumber,
+  'Hola Soporte VUC.cl, necesito ayuda con mi tarjeta digital'
+);
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Soporte y Cambios · VUC.cl"
+  description="Canales de soporte, solicitud de cambios de datos o diseño y guías rápidas de uso para tu tarjeta digital y chip NFC en VUC.cl."
+  activeNav="soporte"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Soporte VUC.cl</span>
+      <h1>¿En qué podemos <span class="vuc-grad-text">ayudarte</span>?</h1>
+      <p>
+        Atención directa en horario hábil: <strong>{SITE_CONTACT.schedule}</strong>.
+      </p>
+    </div>
+
+    <div class="s-grid-3" style="margin-bottom: 38px;">
+      <article class="s-panel s-feature-card">
+        <div class="s-icon-box" aria-hidden="true">
+          <i class="fas fa-pen-to-square"></i>
+        </div>
+        <h3>Solicitar cambio de datos</h3>
+        <p>Actualiza tu teléfono, correo, cargo, horario, servicios, foto o datos bancarios en menos de 24 hrs hábiles.</p>
+        <a href={waChangeHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--whatsapp s-btn--sm" style="margin-top: auto;">
+          <i class="fab fa-whatsapp" aria-hidden="true"></i>
+          <span>Pedir actualización</span>
+        </a>
+      </article>
+
+      <article class="s-panel s-feature-card">
+        <div class="s-icon-box" aria-hidden="true">
+          <i class="fas fa-headset"></i>
+        </div>
+        <h3>Ayuda técnica o NFC</h3>
+        <p>¿Dudas sobre cómo acercar tu tarjeta física, guardar el contacto en iPhone/Android o conectar tu dominio?</p>
+        <a href={waHelpHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--sm" style="margin-top: auto;">
+          <span>Hablar con soporte</span>
+        </a>
+      </article>
+
+      <article class="s-panel s-feature-card">
+        <div class="s-icon-box" aria-hidden="true">
+          <i class="fas fa-envelope"></i>
+        </div>
+        <h3>Correo y Facturación</h3>
+        <p>Para solicitudes formales, empresas, facturas electrónicas o derechos sobre tus datos personales.</p>
+        <a href={`mailto:${SITE_CONTACT.supportEmail}`} class="s-btn s-btn--sm" style="margin-top: auto;">
+          <span>{SITE_CONTACT.supportEmail}</span>
+        </a>
+      </article>
+    </div>
+
+    <div class="s-grid-2" style="margin-bottom: 38px;">
+      <article class="s-panel">
+        <h2 style="margin: 0 0 12px; font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500;">
+          Guía rápida: cómo usar NFC
+        </h2>
+        <ul style="margin: 0; padding-left: 18px; color: var(--s-muted); font-size: 14px; display: flex; flex-direction: column; gap: 8px;">
+          <li><strong style="color: var(--s-fg);">iPhone:</strong> acerca la tarjeta a la parte <em>superior trasera</em> (junto a la cámara) con la pantalla encendida.</li>
+          <li><strong style="color: var(--s-fg);">Android:</strong> acércala al <em>centro o parte superior</em> trasera y verifica que NFC esté activo en Ajustes.</li>
+          <li><strong style="color: var(--s-fg);">Respaldo universal:</strong> si el teléfono no tiene NFC, escanea el código QR impreso o mostrado en pantalla.</li>
+        </ul>
+      </article>
+
+      <article class="s-panel">
+        <h2 style="margin: 0 0 12px; font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500;">
+          Pon tu tarjeta en pantalla de inicio
+        </h2>
+        <ul style="margin: 0; padding-left: 18px; color: var(--s-muted); font-size: 14px; display: flex; flex-direction: column; gap: 8px;">
+          <li><strong style="color: var(--s-fg);">Safari (iPhone):</strong> abre tu enlace <code>vuc.cl/nombre</code> → botón <em>Compartir</em> → <em>Agregar a inicio</em>.</li>
+          <li><strong style="color: var(--s-fg);">Chrome (Android):</strong> abre tu enlace → menú ⋮ → <em>Agregar a la pantalla principal</em>.</li>
+          <li>Así tendrás tu tarjeta y tu código QR a un toque, incluso sin buscar el enlace en WhatsApp.</li>
+        </ul>
+      </article>
+    </div>
+
+    <article class="s-panel" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+      <div>
+        <h3 style="margin: 0 0 4px; font-size: 17px;">Documentos legales y privacidad</h3>
+        <p style="margin: 0; font-size: 13.5px; color: var(--s-muted);">
+          Revisa tus derechos ARCO+, política de cambios y condiciones del servicio.
+        </p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <a href="/faq" class="s-btn s-btn--sm">FAQ</a>
+        <a href="/terminos" class="s-btn s-btn--sm">Términos</a>
+        <a href="/privacidad" class="s-btn s-btn--sm">Privacidad</a>
+        <a href="/ley-de-datos" class="s-btn s-btn--sm">Ley 21.719</a>
+      </div>
+    </article>
+  </section>
+</SiteLayout>

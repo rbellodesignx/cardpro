@@ -1,0 +1,68 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { SITE_CONTACT } from '../lib/site-data';
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Política de Privacidad · VUC.cl"
+  description="Cómo recopilamos, utilizamos, almacenamos y protegemos los datos personales de clientes y visitantes en VUC.cl."
+  activeNav="legal"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Legal</span>
+      <h1>Política de Privacidad</h1>
+      <p class="legal-meta">Última actualización: {SITE_CONTACT.lastLegalUpdate} · VUC.cl</p>
+    </div>
+
+    <article class="s-panel legal-article">
+      <h2>1. Quién trata tus datos</h2>
+      <p>
+        El responsable del tratamiento de los datos recabados a través de este sitio es <strong>{SITE_CONTACT.brand}</strong> ({SITE_CONTACT.parentBrand}, Chile). Para cualquier consulta sobre privacidad puedes escribirnos a <a href={`mailto:${SITE_CONTACT.privacyEmail}`}>{SITE_CONTACT.privacyEmail}</a>.
+      </p>
+
+      <h2>2. Qué datos recopilamos</h2>
+      <ul>
+        <li><strong>Datos de solicitud y contratación:</strong> nombre, cargo, empresa, correo electrónico, teléfono/WhatsApp, enlace deseado, notas y datos tributarios (RUT/razón social en caso de factura).</li>
+        <li><strong>Datos públicos de la tarjeta digital:</strong> exclusivamente la información que el propio cliente decide publicar en su perfil (nombre, cargo, foto/logo, bio, canales de contacto, redes, horario, servicios y —solo si lo solicita— datos de transferencia).</li>
+        <li><strong>Datos técnicos mínimos:</strong> registros técnicos estándar de seguridad y disponibilidad procesados por nuestro proveedor de infraestructura para prevenir abuso y ataques.</li>
+      </ul>
+
+      <h2>3. Finalidad del tratamiento</h2>
+      <ul>
+        <li>Gestionar solicitudes, cotizaciones, facturación, despacho de tarjetas NFC y soporte técnico.</li>
+        <li>Publicar y mantener operativa la tarjeta digital contratada por el cliente.</li>
+        <li>Cumplir obligaciones legales y tributarias en Chile (SII y normativa de consumo).</li>
+        <li><strong>No vendemos, arrendamos ni cedemos tus datos personales a terceros</strong> con fines publicitarios.</li>
+      </ul>
+
+      <h2>4. Proveedores y encargados tecnológicos</h2>
+      <p>
+        Utilizamos infraestructura de <strong>Cloudflare, Inc.</strong> (Workers, D1 y almacenamiento de activos) bajo estándares modernos de cifrado TLS/HTTPS y controles de acceso estrictos. Al compartir tus datos mediante los botones de WhatsApp o enlaces externos de terceros, el tratamiento posterior se rige por las políticas de dichas plataformas.
+      </p>
+
+      <h2>5. Cookies y preferencias</h2>
+      <p>
+        Este sitio no utiliza cookies publicitarias ni rastreadores de terceros de perfilamiento. Únicamente empleamos almacenamiento de sesión local (<code>sessionStorage</code>) para recordar tu preferencia de <strong>modo claro / oscuro</strong> y una cookie técnica <code>HttpOnly</code> exclusiva para la autenticación del panel administrativo interno.
+      </p>
+
+      <h2>6. Plazo de conservación</h2>
+      <p>
+        Los datos de solicitudes no concretadas se conservan por hasta <strong>12 meses</strong> para seguimiento comercial o soporte. Los datos asociados a tarjetas activas se mantienen mientras dure la relación contractual, y los documentos tributarios por el plazo legal exigido por la normativa chilena.
+      </p>
+
+      <h2>7. Seguridad de la información</h2>
+      <p>
+        Aplicamos conexiones cifradas HTTPS, cabeceras de seguridad (<code>X-Frame-Options</code>, <code>X-Content-Type-Options</code>, <code>Referrer-Policy</code>), validación de origen contra ataques CSRF, comparación criptográfica en tiempo constante para sesiones administrativas y sanitización de enlaces e imágenes.
+      </p>
+
+      <h2>8. Tus derechos</h2>
+      <p>
+        Puedes solicitar acceso, rectificación, eliminación, oposición, bloqueo o portabilidad de tus datos personales en cualquier momento escribiendo a <a href={`mailto:${SITE_CONTACT.privacyEmail}`}>{SITE_CONTACT.privacyEmail}</a>. Revisa el detalle completo en nuestra página de <a href="/ley-de-datos">Ley de Datos Personales (21.719)</a>.
+      </p>
+    </article>
+  </section>
+</SiteLayout>

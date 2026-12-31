@@ -1,0 +1,268 @@
+---
+import { getDynamicBrandYear } from '../lib/cards';
+import { SITE_CONTACT } from '../lib/site-data';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  description: string;
+  activeNav?: 'inicio' | 'modelos' | 'planes' | 'solicitar' | 'soporte' | 'nosotros' | 'faq' | 'legal';
+  url?: string;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  activeNav,
+  url,
+  noindex = false,
+} = Astro.props;
+
+const canonicalUrl = url ?? new URL(Astro.url.pathname, Astro.url).toString();
+const ogImage = new URL('/og-vuc.png', Astro.url).toString();
+const currentYear = getDynamicBrandYear();
+const waDigits = SITE_CONTACT.defaultWhatsapp.replace(/[^\d]/g, '');
+const footerWaHref = `https://wa.me/${waDigits}?text=${encodeURIComponent(
+  'Hola, quiero consultar por una tarjeta digital en VUC.cl'
+)}`;
+---
+
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="VUC.cl" />
+
+    <!-- Open Graph -->
+    <meta property="og:site_name" content="VUC.cl" />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Evitar parpadeo al restaurar modo claro/oscuro -->
+    <script is:inline>
+      try {
+        if (window.sessionStorage.getItem('vuc_color_mode') === 'light') {
+          document.documentElement.classList.add('mode-light');
+        }
+      } catch (e) {}
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+  </head>
+  <body class="site-body">
+    <div class="site-bg" aria-hidden="true"></div>
+    <div class="site-glow site-glow--1" aria-hidden="true"></div>
+    <div class="site-glow site-glow--2" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="site-container site-header__inner">
+        <a href="/" class="site-logo" aria-label="VUC.cl Inicio">
+          <span class="site-logo__mark">V</span>
+          <span class="site-logo__text">VUC<span class="site-logo__ext">.cl</span></span>
+        </a>
+
+        <nav class="site-nav" aria-label="Navegación principal">
+          <a href="/modelos" class={activeNav === 'modelos' ? 'active' : ''}>Modelos</a>
+          <a href="/planes" class={activeNav === 'planes' ? 'active' : ''}>Planes</a>
+          <a href="/nosotros" class={activeNav === 'nosotros' ? 'active' : ''}>Nosotros</a>
+          <a href="/faq" class={activeNav === 'faq' ? 'active' : ''}>FAQ</a>
+          <a href="/soporte" class={activeNav === 'soporte' ? 'active' : ''}>Soporte</a>
+        </nav>
+
+        <div class="site-header__actions">
+          <button
+            type="button"
+            class="site-theme-btn"
+            id="site-mode-toggle"
+            aria-label="Cambiar modo claro u oscuro"
+            aria-pressed="false"
+            title="Cambiar modo claro / oscuro"
+          >
+            <svg
+              class="site-icon site-icon--sun"
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg
+              class="site-icon site-icon--moon"
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+
+          <a href="/solicitar" class="s-btn s-btn--primary s-btn--sm site-header__cta">
+            <span>Pedir mi VUC</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-container">
+        <div class="site-footer__grid">
+          <div class="site-footer__brand">
+            <a href="/" class="site-logo">
+              <span class="site-logo__mark">V</span>
+              <span class="site-logo__text">VUC<span class="site-logo__ext">.cl</span></span>
+            </a>
+            <p class="site-footer__desc">
+              Tarjetas digitales profesionales con QR, NFC, catálogo cotizable en WhatsApp y vista previa personalizada.
+            </p>
+            <a href={footerWaHref} target="_blank" rel="noopener noreferrer" class="site-footer__wa">
+              <i class="fab fa-whatsapp" aria-hidden="true"></i>
+              <span>Hablar por WhatsApp</span>
+            </a>
+          </div>
+
+          <div class="site-footer__col">
+            <h3>Producto</h3>
+            <a href="/modelos">Modelos y demos</a>
+            <a href="/planes">Planes y precios</a>
+            <a href="/solicitar">Solicitar tarjeta</a>
+            <a href="/planes#empresas">VUC Empresas</a>
+          </div>
+
+          <div class="site-footer__col">
+            <h3>Ayuda</h3>
+            <a href="/nosotros">Nosotros</a>
+            <a href="/faq">Preguntas frecuentes</a>
+            <a href="/soporte">Soporte y cambios</a>
+            <a href={`mailto:${SITE_CONTACT.supportEmail}`}>{SITE_CONTACT.supportEmail}</a>
+          </div>
+
+          <div class="site-footer__col">
+            <h3>Legal</h3>
+            <a href="/terminos">Términos y condiciones</a>
+            <a href="/privacidad">Política de privacidad</a>
+            <a href="/ley-de-datos">Ley de datos (21.719)</a>
+            <a href={`mailto:${SITE_CONTACT.privacyEmail}`}>{SITE_CONTACT.privacyEmail}</a>
+          </div>
+        </div>
+
+        <div class="site-footer__bottom">
+          <span>© <span id="site-auto-year">{currentYear}</span> VUC.cl · Todos los derechos reservados</span>
+          <span>Un producto <strong class="vuc-grad-text">{SITE_CONTACT.parentBrand}</strong> · Chile</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Barra de navegación inferior móvil estilo App -->
+    <nav class="app-tabbar" aria-label="Menú inferior">
+      <a href="/" class={`app-tabbar__item ${activeNav === 'inicio' ? 'active' : ''}`}>
+        <i class="fas fa-house" aria-hidden="true"></i>
+        <span>Inicio</span>
+      </a>
+      <a href="/modelos" class={`app-tabbar__item ${activeNav === 'modelos' ? 'active' : ''}`}>
+        <i class="fas fa-layer-group" aria-hidden="true"></i>
+        <span>Modelos</span>
+      </a>
+      <a href="/solicitar" class={`app-tabbar__item app-tabbar__item--cta ${activeNav === 'solicitar' ? 'active' : ''}`}>
+        <span class="app-tabbar__fab">
+          <i class="fas fa-plus" aria-hidden="true"></i>
+        </span>
+        <span>Pedir</span>
+      </a>
+      <a href="/planes" class={`app-tabbar__item ${activeNav === 'planes' ? 'active' : ''}`}>
+        <i class="fas fa-tags" aria-hidden="true"></i>
+        <span>Planes</span>
+      </a>
+      <a href="/soporte" class={`app-tabbar__item ${activeNav === 'soporte' ? 'active' : ''}`}>
+        <i class="fas fa-headset" aria-hidden="true"></i>
+        <span>Soporte</span>
+      </a>
+    </nav>
+
+    <script>
+      const yearEl = document.getElementById('site-auto-year');
+      if (yearEl) {
+        yearEl.textContent = String(Math.max(2027, new Date().getFullYear()));
+      }
+
+      const modeBtn = document.getElementById('site-mode-toggle');
+      const rootEl = document.documentElement;
+
+      function syncThemeState() {
+        const isLight = rootEl.classList.contains('mode-light');
+        if (modeBtn) {
+          modeBtn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+          const lbl = isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+          modeBtn.setAttribute('aria-label', lbl);
+          modeBtn.setAttribute('title', lbl);
+        }
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', isLight ? '#f7f4ee' : '#0a0a0f');
+        }
+      }
+
+      syncThemeState();
+
+      modeBtn?.addEventListener('click', () => {
+        const nextLight = !rootEl.classList.contains('mode-light');
+        rootEl.classList.toggle('mode-light', nextLight);
+        try {
+          window.sessionStorage.setItem('vuc_color_mode', nextLight ? 'light' : 'dark');
+        } catch {
+          // Ignorar si sessionStorage está restringido
+        }
+        syncThemeState();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,199 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDb, PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
+import {
+  ADDONS_LIST,
+  CHANGE_POLICY_ROWS,
+  formatClp,
+  PRICING_PLANS,
+} from '../lib/site-data';
+
+const db = getDb(Astro.locals);
+const settings = await getSiteSettings(db);
+const empresaWaHref = buildWhatsappHref(
+  settings.whatsappNumber,
+  'Hola, quiero cotizar el Plan Empresas de VUC.cl para mi equipo'
+);
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Planes y Precios (IVA Incl. / Neto) · VUC.cl"
+  description="Conoce los planes Pago Único, VUC Pro Anual, Packs físicos NFC PVC/Metal, Stand para comercios y Plan Empresas con factura electrónica en Chile."
+  activeNav="planes"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Planes Chile · CLP</span>
+      <h1>Invierte una vez o crece con <span class="vuc-grad-text">VUC Pro</span></h1>
+      <p>
+        Emitimos boleta y factura electrónica SII. Alterna la vista entre valores finales con IVA incluido o valores netos (+ IVA 19%) para empresas.
+      </p>
+
+      <div class="billing-switch" role="group" aria-label="Modo de visualización de impuestos">
+        <button type="button" class="billing-switch__btn active" data-tax-mode="gross">
+          Con IVA incluido (19%)
+        </button>
+        <button type="button" class="billing-switch__btn" data-tax-mode="net">
+          Valores Netos (+ IVA)
+        </button>
+      </div>
+    </div>
+
+    <div class="s-grid-3" id="plans-grid">
+      {PRICING_PLANS.map((plan) => (
+        <article
+          id={plan.id}
+          class={`s-panel plan-card ${plan.highlight ? 'plan-card--highlight' : ''}`}
+        >
+          {plan.badge && <span class="plan-badge">{plan.badge}</span>}
+          <div class="plan-card__head">
+            <h3>{plan.name}</h3>
+            <p class="plan-card__audience">{plan.audience}</p>
+          </div>
+          <div class="plan-price">
+            <span
+              class="plan-price__amount"
+              data-gross={formatClp(plan.totalPrice)}
+              data-net={formatClp(plan.netPrice)}
+            >
+              {formatClp(plan.totalPrice)}
+            </span>
+            <span
+              class="plan-price__meta"
+              data-gross-meta={`${plan.billingLabel} · IVA incl.`}
+              data-net-meta={`${plan.billingLabel} + IVA (${formatClp(plan.ivaAmount)})`}
+            >
+              {plan.billingLabel} · IVA incl.
+            </span>
+          </div>
+          {plan.renewalNote && <p class="plan-price__note">{plan.renewalNote}</p>}
+          <ul class="plan-features">
+            {plan.features.map((feat) => (
+              <li>
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span>{feat}</span>
+              </li>
+            ))}
+          </ul>
+          <a
+            href={plan.id === 'empresas' ? empresaWaHref : `/solicitar?plan=${plan.id}`}
+            target={plan.id === 'empresas' ? '_blank' : undefined}
+            rel={plan.id === 'empresas' ? 'noopener noreferrer' : undefined}
+            class={`s-btn s-btn--full ${plan.highlight ? 's-btn--primary' : ''}`}
+          >
+            {plan.id === 'empresas' && <i class="fab fa-whatsapp" aria-hidden="true"></i>}
+            <span>{plan.ctaLabel}</span>
+          </a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="site-container s-section s-section--compact">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Servicios adicionales</span>
+      <h2>Add-ons y dominio propio</h2>
+      <p>Personaliza tu tarjeta o agrega tu propio dominio cuando lo necesites.</p>
+    </div>
+
+    <div class="s-table-wrap">
+      <table class="s-table">
+        <thead>
+          <tr>
+            <th>Servicio</th>
+            <th>Neto</th>
+            <th>IVA (19%)</th>
+            <th>Total IVA incl.</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ADDONS_LIST.map((addon) => (
+            <tr>
+              <td>
+                <strong>{addon.name}</strong>
+                <span class="s-table__sub">{addon.detail}</span>
+              </td>
+              <td>{formatClp(addon.netPrice)}</td>
+              <td>{formatClp(addon.ivaAmount)}</td>
+              <td>
+                <strong>{formatClp(addon.totalPrice)}</strong>
+                {addon.unit && <span class="s-table__sub">{addon.unit}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="site-container s-section s-section--compact">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Transparencia total</span>
+      <h2>Política de cambios de datos y diseño</h2>
+    </div>
+
+    <div class="s-table-wrap">
+      <table class="s-table">
+        <thead>
+          <tr>
+            <th>Tipo de solicitud</th>
+            <th>Start (Pago único)</th>
+            <th>Pro (Anual)</th>
+            <th>Empresas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CHANGE_POLICY_ROWS.map((row) => (
+            <tr>
+              <td><strong>{row.item}</strong></td>
+              <td>{row.start}</td>
+              <td>{row.pro}</td>
+              <td>{row.empresas}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="site-container s-section">
+    <div class="s-cta-banner">
+      <h2>¿Tienes un equipo de 5 o más personas?</h2>
+      <p>Armamos tu diseño maestro corporativo, subdominio <strong>empresa.vuc.cl</strong> y factura electrónica con tarifa por volumen.</p>
+      <div class="hero-actions" style="justify-content: center; margin-bottom: 0;">
+        <a href={empresaWaHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--whatsapp">
+          <i class="fab fa-whatsapp" aria-hidden="true"></i>
+          <span>Cotizar Plan Empresas</span>
+        </a>
+        <a href="/solicitar" class="s-btn">
+          <span>Enviar solicitud online</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tax-mode]'));
+  const amounts = Array.from(document.querySelectorAll<HTMLElement>('.plan-price__amount'));
+  const metas = Array.from(document.querySelectorAll<HTMLElement>('.plan-price__meta'));
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.taxMode === 'net' ? 'net' : 'gross';
+      buttons.forEach((b) => b.classList.toggle('active', b === btn));
+
+      amounts.forEach((el) => {
+        const nextVal = mode === 'net' ? el.dataset.net : el.dataset.gross;
+        if (nextVal) el.textContent = nextVal;
+      });
+      metas.forEach((el) => {
+        const nextMeta = mode === 'net' ? el.dataset.netMeta : el.dataset.grossMeta;
+        if (nextMeta) el.textContent = nextMeta;
+      });
+    });
+  });
+</script>

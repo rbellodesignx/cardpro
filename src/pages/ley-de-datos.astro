@@ -1,0 +1,73 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { SITE_CONTACT } from '../lib/site-data';
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Ley de Datos Personales (21.719) · VUC.cl"
+  description="Información de cumplimiento y ejercicio de derechos ARCO+ conforme a la Ley N° 21.719 sobre Protección de Datos Personales en Chile."
+  activeNav="legal"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Cumplimiento Chile</span>
+      <h1>Ley de Datos <span class="vuc-grad-text">21.719</span></h1>
+      <p class="legal-meta">
+        Alineación con la Ley N° 19.628 vigente y la Ley N° 21.719 (plena vigencia: 15 de octubre de 2027 según Ley N° 21.855) · Actualizado: {SITE_CONTACT.lastLegalUpdate}
+      </p>
+    </div>
+
+    <article class="s-panel legal-article">
+      <h2>1. Nuestro compromiso</h2>
+      <p>
+        En <strong>VUC.cl</strong> ({SITE_CONTACT.parentBrand}) diseñamos la plataforma bajo el principio de <strong>privacidad desde el diseño y por defecto</strong>. Preparamos nuestros procesos de manera anticipada a la entrada en vigencia plena de la <strong>Ley N° 21.719</strong>, que moderniza el régimen de protección de datos en Chile y crea la Agencia de Protección de Datos Personales.
+      </p>
+
+      <h2>2. Bases de licitud y consentimiento expreso</h2>
+      <ul>
+        <li>Todo formulario de solicitud exige una <strong>casilla de consentimiento explícito, libre y sin premarcar</strong>.</li>
+        <li>Los datos de clientes se tratan para la <strong>ejecución del contrato</strong> de creación y mantención de la tarjeta digital y cumplimiento de obligaciones tributarias.</li>
+        <li>Solo publicamos la información que el titular nos autoriza expresamente a exhibir en su enlace <code>vuc.cl/nombre</code>.</li>
+      </ul>
+
+      <h2>3. Responsabilidad compartida (Datos públicos vs. privados)</h2>
+      <p>
+        Cada cliente decide qué información aparece públicamente en su tarjeta digital (por ejemplo, teléfono laboral, correo de contacto, redes sociales o datos bancarios para cobros). Los datos privados de contratación, facturación y soporte <strong>nunca se muestran públicamente</strong> ni se incluyen en el archivo vCard (<code>.vcf</code>).
+      </p>
+      <p>
+        Respecto a la función <strong>"Enviar datos"</strong> de las tarjetas, el mensaje redactado por el visitante se envía directamente desde su dispositivo hacia el WhatsApp o correo del titular de la tarjeta, sin almacenarse en bases de datos de terceros ni en VUC.cl.
+      </p>
+
+      <h2>4. Derechos ARCO+ (Cómo ejercerlos)</h2>
+      <p>Como titular de datos personales, puedes ejercer gratuitamente los siguientes derechos:</p>
+      <ul>
+        <li><strong>Acceso:</strong> conocer qué datos personales tuyos mantenemos registrados y su origen.</li>
+        <li><strong>Rectificación:</strong> actualizar o corregir datos inexactos, incompletos o desactualizados.</li>
+        <li><strong>Supresión (Eliminación):</strong> solicitar la baja de tu tarjeta y eliminación de tus datos personales cuando corresponda legalmente.</li>
+        <li><strong>Oposición:</strong> oponerte a tratamientos no esenciales (por ejemplo, comunicaciones comerciales).</li>
+        <li><strong>Bloqueo temporal:</strong> solicitar la suspensión del tratamiento mientras se evalúa una rectificación o reclamo.</li>
+        <li><strong>Portabilidad:</strong> recibir una copia estructurada de los datos que nos proporcionaste (incluyendo tu ficha <code>.vcf</code>).</li>
+      </ul>
+
+      <h2>5. Canal oficial y plazos de respuesta</h2>
+      <p>
+        Para ejercer cualquiera de estos derechos o reportar un incidente de seguridad, envía un correo a <a href={`mailto:${SITE_CONTACT.privacyEmail}`}>{SITE_CONTACT.privacyEmail}</a> indicando:
+      </p>
+      <ul>
+        <li>Nombre completo y correo o enlace <code>vuc.cl</code> asociado.</li>
+        <li>El derecho que deseas ejercer y una breve descripción de tu solicitud.</li>
+      </ul>
+      <p>
+        Acusaremos recibo dentro de <strong>2 días hábiles</strong> y daremos respuesta formal en un plazo máximo de <strong>15 días corridos</strong> (pudiendo verificar previamente tu identidad para proteger tus datos contra solicitudes de terceros).
+      </p>
+
+      <h2>6. Uso de analítica y tecnologías de rastreo</h2>
+      <p>
+        Actualmente VUC.cl no carga scripts publicitarios ni analítica invasiva de terceros antes del consentimiento. Si en el futuro se incorporan cookies o píxeles no esenciales, se habilitará previamente un mecanismo claro de aceptación o rechazo por categorías.
+      </p>
+    </article>
+  </section>
+</SiteLayout>

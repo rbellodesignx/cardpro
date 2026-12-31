@@ -39,3 +39,20 @@ CREATE TABLE IF NOT EXISTS card_og_images (
   version TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS card_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan TEXT NOT NULL DEFAULT 'pro',
+  template TEXT NOT NULL DEFAULT 'lumen-dark',
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  company TEXT,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  desired_slug TEXT,
+  billing_type TEXT NOT NULL DEFAULT 'boleta',
+  notes TEXT,
+  consent_accepted INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'pendiente',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

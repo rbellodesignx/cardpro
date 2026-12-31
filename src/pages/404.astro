@@ -1,0 +1,26 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout
+  title="Página no encontrada · VUC.cl"
+  description="El enlace o tarjeta digital que buscas no existe o se encuentra pausada temporalmente."
+  noindex={true}
+>
+  <section class="site-container" style="max-width: 640px; padding: 80px 20px;">
+    <div class="s-panel" style="text-align: center; padding: 48px 28px;">
+      <span class="s-eyebrow">Error 404</span>
+      <h1 style="font-family: 'Fraunces', serif; font-size: clamp(32px, 6vw, 46px); font-weight: 500; margin: 16px 0 12px;">
+        No encontramos esta <span class="vuc-grad-text">tarjeta</span>
+      </h1>
+      <p style="margin: 0 auto 26px; max-width: 440px; color: var(--s-muted); font-size: 15px;">
+        El enlace puede haber cambiado, estar mal escrito o encontrarse pausado temporalmente.
+      </p>
+      <div class="hero-actions" style="justify-content: center; margin-bottom: 0;">
+        <a href="/" class="s-btn s-btn--primary">Ir al inicio</a>
+        <a href="/modelos" class="s-btn">Ver modelos</a>
+        <a href="/soporte" class="s-btn">Soporte</a>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

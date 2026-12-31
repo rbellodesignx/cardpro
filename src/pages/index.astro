@@ -1,263 +1,317 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { getDb, getDynamicBrandYear, PUBLIC_CACHE_CONTROL, TEMPLATES } from '../lib/cards';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDb, PUBLIC_CACHE_CONTROL, TEMPLATES } from '../lib/cards';
 import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
-import '../styles/card.css';
+import { FAQ_CATEGORIES, formatClp, PRICING_PLANS, RUBROS_LIST } from '../lib/site-data';
 
 const db = getDb(Astro.locals);
 const settings = await getSiteSettings(db);
 const whatsappHref = buildWhatsappHref(settings.whatsappNumber, settings.whatsappMessage);
-const currentYear = getDynamicBrandYear();
+
+const featuredPlans = PRICING_PLANS.filter((p) =>
+  ['start', 'pro', 'nfc-pvc', 'empresas'].includes(p.id)
+);
+const previewFaqs = FAQ_CATEGORIES.slice(0, 2).flatMap((cat) => cat.items.slice(0, 2));
 
 Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 ---
 
-<BaseLayout
-  title="VUC.cl · Tarjetas Digitales Profesionales · QR & NFC"
-  description="Tu identidad digital en un toque. Comparte tu contacto, servicios, redes sociales y datos de transferencia por enlace corto vuc.cl, código QR o tarjeta física NFC."
-  ogType="website"
+<SiteLayout
+  title="VUC.cl · Tarjetas Digitales Profesionales · QR & NFC en Chile"
+  description="Tu identidad digital en un toque. Comparte tu contacto, catálogo de servicios cotizable en WhatsApp, redes sociales y datos de transferencia bajo vuc.cl."
+  activeNav="inicio"
 >
-  <div id="home-root">
-    <div class="stage"></div>
-    <div class="blobs">
-      <div class="blob b1"></div>
-      <div class="blob b2"></div>
-      <div class="blob b3"></div>
+  <section class="site-container hero-grid">
+    <div class="hero-copy">
+      <span class="s-eyebrow">
+        <i class="fas fa-bolt" aria-hidden="true"></i>
+        <span>Tarjetas Digitales · QR &amp; NFC</span>
+      </span>
+
+      <h1>
+        Tu presentación profesional, <em>en un solo toque</em>
+      </h1>
+
+      <p class="hero-copy__lead">
+        Comparte tu contacto directo a agenda, catálogo de servicios cotizable en WhatsApp, captura de clientes y datos de transferencia bajo un enlace corto <strong>vuc.cl/tu-nombre</strong>.
+      </p>
+
+      <div class="hero-actions">
+        <a href="/solicitar" class="s-btn s-btn--primary">
+          <i class="fas fa-rocket" aria-hidden="true"></i>
+          <span>Crear mi tarjeta VUC</span>
+        </a>
+        <a href="/planes" class="s-btn">
+          <span>Ver planes y precios</span>
+        </a>
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--whatsapp">
+          <i class="fab fa-whatsapp" aria-hidden="true"></i>
+          <span>WhatsApp</span>
+        </a>
+      </div>
+
+      <div class="hero-trust">
+        <span><i class="fas fa-check-circle" aria-hidden="true"></i> Sin instalar apps</span>
+        <span><i class="fas fa-check-circle" aria-hidden="true"></i> iPhone y Android</span>
+        <span><i class="fas fa-check-circle" aria-hidden="true"></i> Entrega &lt; 24 hrs</span>
+        <span><i class="fas fa-check-circle" aria-hidden="true"></i> Boleta o factura SII</span>
+      </div>
     </div>
-    <div class="grain"></div>
 
-    <main class="wrapper">
-      <section class="card catalog-card" aria-label="Catálogo VUC.cl">
-        <div class="name-block">
-          <h1 class="name">VUC<span class="italic">.cl</span></h1>
-          <p class="role">Tarjetas Digitales · QR & NFC</p>
-        </div>
-
-        <p class="bio" style="margin-bottom: 10px;">
-          Contacto a agenda, catálogo de servicios cotizable, captura de clientes y datos de transferencia en un solo enlace.
-        </p>
-
-        <div class="deck-stage" id="deck-stage">
-          {TEMPLATES.map((tpl, idx) => (
-            <a
-              class={`deck-card ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
-              href={`/demo/${tpl.id}`}
-              data-index={idx}
-              data-pos={idx === 0 ? '0' : idx === 1 ? '1' : idx === 2 ? '2' : 'hidden'}
-              style={`background: ${tpl.previewBg};`}
+    <div class="hero-showcase">
+      <div class="deck-stage" id="deck-stage">
+        {TEMPLATES.map((tpl, idx) => (
+          <a
+            class={`deck-card ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
+            href={`/demo/${tpl.id}`}
+            data-index={idx}
+            data-pos={idx === 0 ? '0' : idx === 1 ? '1' : idx === 2 ? '2' : 'hidden'}
+            style={`background: ${tpl.previewBg};`}
+          >
+            <div
+              class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
+              style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
             >
+              <span
+                class="deck-card__ring"
+                style={`border-color: ${tpl.accent2}75;`}
+                aria-hidden="true"
+              ></span>
+              <span class="deck-card__avatar-inner">
+                C<span style={`color: ${tpl.id === 'monochrome-ink' ? '#a1a1aa' : tpl.accent2};`}>R</span>
+              </span>
+            </div>
+            <div>
+              <h2 class="deck-card__name">
+                Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
+              </h2>
+              <p class="deck-card__role">Consultora de Servicios · Soluciones Pro</p>
+            </div>
+            <p class="deck-card__bio">
+              Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.
+            </p>
+            <div class="deck-card__tags">
+              <span>Asesoría</span>
+              <span>Proyectos</span>
+              <span>Soporte</span>
+              <span>Cotizaciones</span>
+            </div>
+            <div class="deck-card__schedule">
+              <span class="deck-card__dot"></span>
+              <span>Lun a Vie · 09:00–18:30</span>
+            </div>
+            <div class="deck-card__bars">
               <div
-                class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
+                class="deck-card__bar deck-card__bar--services"
+                style={`border-color: ${tpl.accent}55;`}
+              >
+                <i class="fas fa-layer-group" style={`color: ${tpl.accent2};`}></i>
+                <span>Ver catálogo de servicios</span>
+                <strong class="deck-card__pill" style={`color: ${tpl.accent2};`}>Ver</strong>
+              </div>
+              <div class="deck-card__bar">
+                <i class="fab fa-whatsapp" style={`color: ${tpl.accent2};`}></i>
+                <span>+56 9 8765 4321</span>
+              </div>
+              <div class="deck-card__bar">
+                <i class="fas fa-envelope" style={`color: ${tpl.accent2};`}></i>
+                <span>contacto@solucionespro.cl</span>
+              </div>
+            </div>
+            <div class="deck-card__actions">
+              <span
+                class="deck-card__primary"
                 style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
               >
-                <span
-                  class="deck-card__ring"
-                  style={`border-color: ${tpl.accent2}75;`}
-                  aria-hidden="true"
-                ></span>
-                <span class="deck-card__avatar-inner">
-                  C<span style={`color: ${tpl.id === 'monochrome-ink' ? '#a1a1aa' : tpl.accent2};`}>R</span>
-                </span>
-              </div>
-              <div>
-                <h2 class="deck-card__name">
-                  Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
-                </h2>
-                <p class="deck-card__role">Consultora de Servicios · Soluciones Pro</p>
-              </div>
-              <p class="deck-card__bio">
-                Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.
-              </p>
-              <div class="deck-card__tags">
-                <span>Asesoría</span>
-                <span>Proyectos</span>
-                <span>Soporte</span>
-                <span>Cotizaciones</span>
-              </div>
-              <div class="deck-card__schedule">
-                <span class="deck-card__dot"></span>
-                <span>Lun a Vie · 09:00–18:30</span>
-              </div>
-              <div class="deck-card__bars">
-                <div
-                  class="deck-card__bar deck-card__bar--services"
-                  style={`border-color: ${tpl.accent}55;`}
-                >
-                  <i class="fas fa-layer-group" style={`color: ${tpl.accent2};`}></i>
-                  <span>Ver catálogo de servicios</span>
-                  <strong class="deck-card__pill" style={`color: ${tpl.accent2};`}>Ver</strong>
-                </div>
-                <div class="deck-card__bar">
-                  <i class="fab fa-whatsapp" style={`color: ${tpl.accent2};`}></i>
-                  <span>+56 9 8765 4321</span>
-                </div>
-                <div class="deck-card__bar">
-                  <i class="fas fa-envelope" style={`color: ${tpl.accent2};`}></i>
-                  <span>contacto@solucionespro.cl</span>
-                </div>
-              </div>
-              <div class="deck-card__actions">
-                <span
-                  class="deck-card__primary"
-                  style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
-                >
-                  <i class="fas fa-address-card" aria-hidden="true"></i>
-                  <span>Guardar</span>
-                </span>
-                <span class="deck-card__secondary">
-                  <i class="fas fa-paper-plane" style={`color: ${tpl.accent2};`} aria-hidden="true"></i>
-                  <span>Enviar datos</span>
-                </span>
-                <span class="deck-card__qr" aria-hidden="true">
-                  <i class="fas fa-qrcode"></i>
-                </span>
-              </div>
-              <div class="deck-card__socials" aria-hidden="true">
-                <span><i class="fab fa-instagram"></i></span>
-                <span><i class="fab fa-facebook-f"></i></span>
-                <span><i class="fab fa-linkedin-in"></i></span>
-                <span><i class={tpl.defaultMode === 'light' ? 'fas fa-moon' : 'fas fa-sun'}></i></span>
-              </div>
-              <span class="deck-card__cta" style={`color: ${tpl.accent2};`}>
-                <span>Probar {tpl.name}</span>
-                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                <i class="fas fa-address-card" aria-hidden="true"></i>
+                <span>Guardar</span>
               </span>
-            </a>
-          ))}
-        </div>
+              <span class="deck-card__secondary">
+                <i class="fas fa-paper-plane" style={`color: ${tpl.accent2};`} aria-hidden="true"></i>
+                <span>Enviar datos</span>
+              </span>
+              <span class="deck-card__qr" aria-hidden="true">
+                <i class="fas fa-qrcode"></i>
+              </span>
+            </div>
+            <div class="deck-card__socials" aria-hidden="true">
+              <span><i class="fab fa-instagram"></i></span>
+              <span><i class="fab fa-facebook-f"></i></span>
+              <span><i class="fab fa-linkedin-in"></i></span>
+              <span><i class={tpl.defaultMode === 'light' ? 'fas fa-moon' : 'fas fa-sun'}></i></span>
+            </div>
+            <span class="deck-card__cta" style={`color: ${tpl.accent2};`}>
+              <span>Probar {tpl.name}</span>
+              <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </span>
+          </a>
+        ))}
+      </div>
 
-        <div class="catalog-nav">
-          <button type="button" class="catalog-nav-btn" id="deck-prev" aria-label="Modelo anterior">
-            <i class="fas fa-chevron-left"></i>
-          </button>
-          <span class="catalog-hint" id="deck-counter">1 / {TEMPLATES.length}</span>
-          <button type="button" class="catalog-nav-btn" id="deck-next" aria-label="Modelo siguiente">
-            <i class="fas fa-chevron-right"></i>
-          </button>
-        </div>
+      <div class="catalog-nav">
+        <button type="button" class="catalog-nav-btn" id="deck-prev" aria-label="Modelo anterior">
+          <i class="fas fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span class="catalog-hint" id="deck-counter">1 / {TEMPLATES.length} · Desliza</span>
+        <button type="button" class="catalog-nav-btn" id="deck-next" aria-label="Modelo siguiente">
+          <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </section>
 
-        <div class="divider">
-          <div class="line"></div>
-          <div class="dot"></div>
-          <div class="line"></div>
-        </div>
+  <section class="site-container s-section">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Ventajas</span>
+      <h2>{settings.featuresTitle}</h2>
+      <p>Todo lo que necesitas para convertir reuniones, mensajes y visitas en clientes reales.</p>
+    </div>
 
-        <div class="features-block">
-          <h2 class="features-title">{settings.featuresTitle}</h2>
-          <div class="features-list">
-            {settings.features.map((f) => (
-              <div class="feature-item">
-                <div class="feature-icon">
-                  <i class={`fas ${f.icon}`}></i>
-                </div>
-                <div class="feature-text">
-                  <h3>{f.title}</h3>
-                  <p>{f.description}</p>
-                </div>
-              </div>
-            ))}
+    <div class="s-grid-4">
+      {settings.features.map((f) => (
+        <article class="s-panel s-feature-card">
+          <div class="s-icon-box" aria-hidden="true">
+            <i class={`fas ${f.icon}`}></i>
           </div>
-        </div>
+          <h3>{f.title}</h3>
+          <p>{f.description}</p>
+        </article>
+      ))}
+    </div>
+  </section>
 
-        <a
-          class="btn-whatsapp"
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <i class="fab fa-whatsapp"></i>
+  <section class="site-container s-section s-section--compact">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Cómo funciona</span>
+      <h2>Lista para compartir en 3 pasos</h2>
+    </div>
+
+    <div class="s-grid-3">
+      <article class="s-panel s-feature-card">
+        <span class="s-step-num">01</span>
+        <h3>Elige tu modelo y plan</h3>
+        <p>Explora las 6 plantillas en modo claro u oscuro y selecciona formato digital o pack físico NFC.</p>
+      </article>
+      <article class="s-panel s-feature-card">
+        <span class="s-step-num">02</span>
+        <h3>Envíanos tus datos</h3>
+        <p>Completa el formulario guiado en menos de 2 minutos con tu logo o foto, contactos y servicios.</p>
+      </article>
+      <article class="s-panel s-feature-card">
+        <span class="s-step-num">03</span>
+        <h3>Recibe y comparte</h3>
+        <p>En menos de 24 hrs hábiles tienes tu enlace <strong>vuc.cl</strong>, QR dual y vista previa de WhatsApp listos.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="site-container s-section">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Planes transparentes</span>
+      <h2>Precios claros para personas y empresas</h2>
+      <p>Todos los valores mostrados incluyen IVA (19%). En la sección Planes puedes ver el detalle neto.</p>
+    </div>
+
+    <div class="s-grid-4">
+      {featuredPlans.map((plan) => (
+        <article class={`s-panel plan-card ${plan.highlight ? 'plan-card--highlight' : ''}`}>
+          {plan.badge && <span class="plan-badge">{plan.badge}</span>}
+          <div class="plan-card__head">
+            <h3>{plan.name}</h3>
+            <p class="plan-card__audience">{plan.audience}</p>
+          </div>
+          <div class="plan-price">
+            <span class="plan-price__amount">{formatClp(plan.totalPrice)}</span>
+            <span class="plan-price__meta">{plan.billingLabel}</span>
+          </div>
+          {plan.renewalNote && <p class="plan-price__note">{plan.renewalNote}</p>}
+          <ul class="plan-features">
+            {plan.features.slice(0, 4).map((feat) => (
+              <li>
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span>{feat}</span>
+              </li>
+            ))}
+          </ul>
+          <a
+            href={`/solicitar?plan=${plan.id}`}
+            class={`s-btn s-btn--full ${plan.highlight ? 's-btn--primary' : ''}`}
+          >
+            {plan.ctaLabel}
+          </a>
+        </article>
+      ))}
+    </div>
+
+    <div style="text-align: center; margin-top: 24px;">
+      <a href="/planes" class="s-btn">
+        <span>Comparar todos los planes, packs NFC y dominio propio</span>
+        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </section>
+
+  <section class="site-container s-section s-section--compact">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Para todo rubro</span>
+      <h2>Diseñada para cualquier profesional o negocio</h2>
+    </div>
+
+    <div class="s-grid-3">
+      {RUBROS_LIST.map((r) => (
+        <article class="s-panel s-feature-card">
+          <div class="s-icon-box" aria-hidden="true">
+            <i class={`fas ${r.icon}`}></i>
+          </div>
+          <h3>{r.title}</h3>
+          <p>{r.desc}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="site-container s-section s-section--compact">
+    <div class="s-section-head">
+      <span class="s-eyebrow">Dudas rápidas</span>
+      <h2>Preguntas frecuentes</h2>
+    </div>
+
+    <div class="faq-list" style="max-width: 820px; margin: 0 auto;">
+      {previewFaqs.map((item) => (
+        <details class="faq-item">
+          <summary>{item.q}</summary>
+          <div class="faq-item__body">{item.a}</div>
+        </details>
+      ))}
+    </div>
+
+    <div style="text-align: center; margin-top: 22px;">
+      <a href="/faq" class="s-btn s-btn--sm">
+        <span>Ver todas las preguntas frecuentes</span>
+        <i class="fas fa-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </section>
+
+  <section class="site-container s-section">
+    <div class="s-cta-banner">
+      <h2>¿Listo para estrenar tu tarjeta VUC?</h2>
+      <p>Envíanos tus datos en 2 minutos o escríbenos por WhatsApp si buscas tarjetas para todo tu equipo comercial.</p>
+      <div class="hero-actions" style="justify-content: center; margin-bottom: 0;">
+        <a href="/solicitar" class="s-btn s-btn--primary">
+          <i class="fas fa-rocket" aria-hidden="true"></i>
+          <span>Solicitar mi tarjeta</span>
+        </a>
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--whatsapp">
+          <i class="fab fa-whatsapp" aria-hidden="true"></i>
           <span>{settings.ctaLabel}</span>
         </a>
-
-        <footer class="footer footer--with-toggle">
-          <span>© <span id="home-auto-year">{currentYear}</span></span>
-          <button
-            type="button"
-            class="social-btn mode-toggle mode-toggle--compact"
-            id="home-mode-btn"
-            aria-label="Cambiar a modo claro"
-            aria-pressed="false"
-            title="Cambiar modo claro / oscuro"
-          >
-            <svg
-              class="mode-icon mode-icon--sun"
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-            <svg
-              class="mode-icon mode-icon--moon"
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-            </svg>
-          </button>
-          <span class="brand">By Bello Design</span>
-        </footer>
-      </section>
-    </main>
-  </div>
-</BaseLayout>
+      </div>
+    </div>
+  </section>
+</SiteLayout>
 
 <script>
-  const homeYearEl = document.getElementById('home-auto-year');
-  if (homeYearEl) {
-    homeYearEl.textContent = String(Math.max(2027, new Date().getFullYear()));
-  }
-
-  const homeRoot = document.getElementById('home-root');
-  const homeModeBtn = document.getElementById('home-mode-btn');
-
-  function syncHomeModeAria() {
-    if (!homeRoot || !homeModeBtn) return;
-    const isLight = homeRoot.classList.contains('mode-light');
-    homeModeBtn.setAttribute('aria-pressed', isLight ? 'true' : 'false');
-    const nextLabel = isLight ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
-    homeModeBtn.setAttribute('aria-label', nextLabel);
-    homeModeBtn.setAttribute('title', nextLabel);
-  }
-
-  try {
-    const savedMode = window.sessionStorage.getItem('vuc_color_mode');
-    if (homeRoot && (savedMode === 'light' || savedMode === 'dark')) {
-      homeRoot.classList.remove('mode-light', 'mode-dark');
-      homeRoot.classList.add(savedMode === 'light' ? 'mode-light' : 'mode-dark');
-    }
-  } catch {
-    // Ignorar
-  }
-  syncHomeModeAria();
-
-  homeModeBtn?.addEventListener('click', () => {
-    if (!homeRoot) return;
-    const nextLight = !homeRoot.classList.contains('mode-light');
-    homeRoot.classList.remove('mode-light', 'mode-dark');
-    homeRoot.classList.add(nextLight ? 'mode-light' : 'mode-dark');
-    try {
-      window.sessionStorage.setItem('vuc_color_mode', nextLight ? 'light' : 'dark');
-    } catch {
-      // Ignorar
-    }
-    syncHomeModeAria();
-  });
-
   const stage = document.getElementById('deck-stage');
   const deckCards = Array.from(document.querySelectorAll<HTMLAnchorElement>('.deck-card'));
   const counter = document.getElementById('deck-counter');
@@ -277,7 +331,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
       }
     });
     if (counter) {
-      counter.textContent = `${active + 1} / ${total}`;
+      counter.textContent = `${active + 1} / ${total} · Desliza`;
     }
   }
 

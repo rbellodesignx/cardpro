@@ -15,7 +15,11 @@ const db = getDb(Astro.locals);
 const card = await getCardBySlug(db, slug);
 
 if (!card || !card.isActive) {
-  return new Response('Tarjeta no encontrada', { status: 404 });
+  const notFound = await Astro.rewrite('/404');
+  return new Response(notFound.body, {
+    status: 404,
+    headers: notFound.headers,
+  });
 }
 
 Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);

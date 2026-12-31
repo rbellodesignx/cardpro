@@ -1,0 +1,106 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { PUBLIC_CACHE_CONTROL, TEMPLATES } from '../lib/cards';
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Modelos y Demos · VUC.cl"
+  description="Explora las 6 plantillas profesionales de tarjetas digitales VUC.cl en modo claro y oscuro. Prueba cada demo interactivo en vivo."
+  activeNav="modelos"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Galería interactiva</span>
+      <h1>Elige el estilo de tu <span class="vuc-grad-text">VUC</span></h1>
+      <p>
+        Todas las plantillas incluyen modo claro y oscuro, catálogo de servicios cotizable en WhatsApp, QR dual, captura de datos y vista previa personalizada.
+      </p>
+    </div>
+
+    <div class="filter-pills" role="group" aria-label="Filtrar modelos por estilo">
+      <button type="button" class="filter-pill active" data-filter="all">Todos ({TEMPLATES.length})</button>
+      <button type="button" class="filter-pill" data-filter="dark">Oscuros</button>
+      <button type="button" class="filter-pill" data-filter="light">Claros</button>
+    </div>
+
+    <div class="s-grid-3" id="models-grid">
+      {TEMPLATES.map((tpl) => (
+        <article class="s-panel model-tile" data-mode={tpl.defaultMode}>
+          <a
+            href={`/demo/${tpl.id}`}
+            class={`model-tile__preview ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
+            style={`background: ${tpl.previewBg};`}
+            aria-label={`Ver demo interactivo de ${tpl.name}`}
+          >
+            <div
+              class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
+              style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+            >
+              <span
+                class="deck-card__ring"
+                style={`border-color: ${tpl.accent2}75;`}
+                aria-hidden="true"
+              ></span>
+              <span class="deck-card__avatar-inner">
+                C<span style={`color: ${tpl.id === 'monochrome-ink' ? '#a1a1aa' : tpl.accent2};`}>R</span>
+              </span>
+            </div>
+            <h2 class="deck-card__name" style="margin-top: 4px;">
+              Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
+            </h2>
+            <p class="deck-card__role">Consultora · {tpl.name}</p>
+            <span
+              class="deck-card__cta"
+              style={`color: ${tpl.defaultMode === 'light' ? tpl.accent : tpl.accent2}; margin-top: 8px;`}
+            >
+              <span>Abrir demo en vivo</span>
+              <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </span>
+          </a>
+
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <h3 style="margin: 0; font-family: 'Fraunces', serif; font-size: 21px; font-weight: 500;">
+                {tpl.name}
+              </h3>
+              <span style="font-size: 11px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.08em;">
+                {tpl.defaultMode === 'light' ? 'Claro' : 'Oscuro'}
+              </span>
+            </div>
+            <p style="margin: 4px 0 0; font-size: 13px; color: var(--s-muted);">
+              {tpl.description}
+            </p>
+          </div>
+
+          <div class="model-tile__actions">
+            <a href={`/demo/${tpl.id}`} class="s-btn s-btn--sm">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+              <span>Ver demo</span>
+            </a>
+            <a href={`/solicitar?modelo=${tpl.id}`} class="s-btn s-btn--primary s-btn--sm">
+              <span>Elegir este</span>
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  const pills = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-pill'));
+  const tiles = Array.from(document.querySelectorAll<HTMLElement>('.model-tile'));
+
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const filter = pill.dataset.filter || 'all';
+      pills.forEach((p) => p.classList.toggle('active', p === pill));
+      tiles.forEach((tile) => {
+        const show = filter === 'all' || tile.dataset.mode === filter;
+        tile.style.display = show ? 'flex' : 'none';
+      });
+    });
+  });
+</script>

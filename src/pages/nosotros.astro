@@ -1,0 +1,80 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDb, PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { buildWhatsappHref, getSiteSettings } from '../lib/settings';
+import { SITE_CONTACT } from '../lib/site-data';
+
+const db = getDb(Astro.locals);
+const settings = await getSiteSettings(db);
+const whatsappHref = buildWhatsappHref(settings.whatsappNumber, settings.whatsappMessage);
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Nosotros · VUC.cl"
+  description="Conoce VUC.cl, un producto de Bello Design creado en Chile para modernizar la presentación digital de profesionales, comercios y empresas."
+  activeNav="nosotros"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Sobre VUC.cl</span>
+      <h1>Diseño real para una presentación <em>sin papel</em></h1>
+      <p>
+        <strong>VUC.cl</strong> nace en Chile al alero de <strong>{SITE_CONTACT.parentBrand}</strong> con un objetivo simple: que cualquier profesional, comercio o equipo comercial pueda compartir quién es, qué hace y cómo contratarlo en menos de un segundo.
+      </p>
+    </div>
+
+    <div class="s-grid-3" style="margin-bottom: 34px;">
+      <article class="s-panel s-feature-card">
+        <div class="s-icon-box" aria-hidden="true">
+          <i class="fas fa-bolt"></i>
+        </div>
+        <h3>Velocidad instantánea</h3>
+        <p>Construido sobre infraestructura edge global (Cloudflare) para abrir en milisegundos desde cualquier señal móvil en Chile.</p>
+      </article>
+
+      <article class="s-panel s-feature-card">
+        <div class="s-icon-box" aria-hidden="true">
+          <i class="fas fa-wand-magic-sparkles"></i>
+        </div>
+        <h3>Estética pensada por diseñadores</h3>
+        <p>No somos un listado genérico de enlaces: cuidamos tipografía, modo claro/oscuro, jerarquía visual y previsualizaciones en WhatsApp.</p>
+      </article>
+
+      <article class="s-panel s-feature-card">
+        <div class="s-icon-box" aria-hidden="true">
+          <i class="fas fa-shield-halved"></i>
+        </div>
+        <h3>Enfoque local y privacidad</h3>
+        <p>Pensado para la realidad chilena: datos de transferencia copiables, cotización directa por WhatsApp, factura SII y respeto a la Ley 21.719.</p>
+      </article>
+    </div>
+
+    <article class="s-panel legal-article">
+      <h2>¿Qué significa VUC?</h2>
+      <p>
+        <strong>VUC</strong> (<em>Virtual Unified Card</em>) resume nuestra filosofía: reunir en un solo enlace corto y elegante todos los puntos de contacto de tu marca personal o negocio — sin imprimir cajas de papel que quedan obsoletas cuando cambias de número, cargo o cuenta bancaria.
+      </p>
+
+      <h2>¿Por qué trabajar con nosotros?</h2>
+      <ul>
+        <li><strong>Acompañamiento humano:</strong> Nos encargamos de dejar tu tarjeta impecable, bien redactada y lista para compartir en menos de 24 horas hábiles.</li>
+        <li><strong>Sin ataduras innecesarias:</strong> Puedes elegir pago único (Start) o aprovechar todas las herramientas y cambios incluidos en el plan anual (Pro).</li>
+        <li><strong>Evolución continua:</strong> Cada mejora de rendimiento, accesibilidad o seguridad en la plataforma beneficia automáticamente a las tarjetas activas.</li>
+      </ul>
+    </article>
+
+    <div class="s-cta-banner" style="margin-bottom: 12px;">
+      <h2>Conversa directamente con nosotros</h2>
+      <p>Ya sea una tarjeta individual o un equipo de ventas completo, te ayudamos a elegir la mejor opción.</p>
+      <div class="hero-actions" style="justify-content: center; margin-bottom: 0;">
+        <a href="/solicitar" class="s-btn s-btn--primary">Solicitar mi VUC</a>
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class="s-btn s-btn--whatsapp">
+          <i class="fab fa-whatsapp" aria-hidden="true"></i>
+          <span>Escribir por WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

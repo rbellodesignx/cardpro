@@ -1,0 +1,282 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDb, TEMPLATES } from '../lib/cards';
+import { getSiteSettings } from '../lib/settings';
+import { formatClp, PRICING_PLANS } from '../lib/site-data';
+
+const db = getDb(Astro.locals);
+const settings = await getSiteSettings(db);
+const waDigits = settings.whatsappNumber.replace(/[^\d]/g, '');
+
+const queryPlan = Astro.url.searchParams.get('plan') ?? 'pro';
+const selectedPlan = PRICING_PLANS.some((p) => p.id === queryPlan) ? queryPlan : 'pro';
+
+const queryModelo = Astro.url.searchParams.get('modelo') ?? 'lumen-dark';
+const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryModelo : 'lumen-dark';
+---
+
+<SiteLayout
+  title="Solicitar mi Tarjeta Digital · VUC.cl"
+  description="Completa el formulario guiado en menos de 2 minutos y recibe la vista previa de tu tarjeta digital VUC.cl en menos de 24 horas hábiles."
+  activeNav="solicitar"
+>
+  <section class="site-container" style="max-width: 820px;">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Onboarding rápido</span>
+      <h1>Pide tu tarjeta <span class="vuc-grad-text">VUC.cl</span></h1>
+      <p>
+        Envíanos tus datos básicos para reservar tu enlace corto y preparar tu vista previa en menos de 24 horas hábiles. Tu foto o logo nos lo adjuntas directo por WhatsApp al finalizar.
+      </p>
+    </div>
+
+    <div class="s-panel">
+      <div id="request-feedback" style="display: none; margin-bottom: 18px;"></div>
+
+      <div id="request-success" style="display: none; text-align: center; padding: 12px 4px;">
+        <div class="s-icon-box" style="margin: 0 auto 14px; background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.35); color: #22c55e;">
+          <i class="fas fa-check" aria-hidden="true"></i>
+        </div>
+        <h2 style="margin: 0 0 8px; font-family: 'Fraunces', serif; font-size: 26px; font-weight: 500;">
+          ¡Solicitud recibida!
+        </h2>
+        <p style="margin: 0 auto 20px; max-width: 480px; color: var(--s-muted); font-size: 14.5px;">
+          Registramos tu pedido en nuestro sistema. Ahora presiona el botón de WhatsApp para enviarnos tu foto o logo y confirmar la activación.
+        </p>
+        <div class="hero-actions" style="justify-content: center; margin-bottom: 0;">
+          <a
+            id="success-wa-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="s-btn s-btn--whatsapp"
+          >
+            <i class="fab fa-whatsapp" aria-hidden="true"></i>
+            <span>Enviar foto/logo por WhatsApp</span>
+          </a>
+          <a href="/modelos" class="s-btn">Ver modelos</a>
+        </div>
+      </div>
+
+      <form
+        id="card-request-form"
+        class="s-form"
+        data-wa-digits={waDigits}
+        novalidate
+      >
+        <div class="s-hp" aria-hidden="true">
+          <label for="website_hp">No completar este campo</label>
+          <input id="website_hp" name="website_hp" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="s-field">
+          <label for="req-plan">Plan seleccionado *</label>
+          <select id="req-plan" name="plan" required>
+            {PRICING_PLANS.map((plan) => (
+              <option value={plan.id} selected={plan.id === selectedPlan}>
+                {plan.name} — {formatClp(plan.totalPrice)} ({plan.billingLabel})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="s-field">
+          <label for="req-template">Plantilla visual *</label>
+          <select id="req-template" name="template" required>
+            {TEMPLATES.map((tpl) => (
+              <option value={tpl.id} selected={tpl.id === selectedTemplate}>
+                {tpl.name} ({tpl.defaultMode === 'light' ? 'Claro' : 'Oscuro'})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="s-field">
+          <label for="req-name">Nombre y Apellido *</label>
+          <input id="req-name" name="fullName" type="text" required autocomplete="name" placeholder="Ej: Camila Rojas" />
+        </div>
+
+        <div class="s-field">
+          <label for="req-role">Cargo o Especialidad *</label>
+          <input id="req-role" name="role" type="text" required placeholder="Ej: Consultora Comercial" />
+        </div>
+
+        <div class="s-field">
+          <label for="req-company">Empresa o Marca (opcional)</label>
+          <input id="req-company" name="company" type="text" autocomplete="organization" placeholder="Ej: Soluciones Pro SpA" />
+        </div>
+
+        <div class="s-field">
+          <label for="req-slug">Enlace deseado (opcional)</label>
+          <input id="req-slug" name="desiredSlug" type="text" placeholder="Ej: camila-rojas" />
+          <small style="font-size: 11.5px; color: var(--s-muted);">
+            Tu tarjeta quedará en <strong style="color: var(--s-accent-2);" id="req-slug-preview">vuc.cl/tu-nombre</strong>
+          </small>
+        </div>
+
+        <div class="s-field">
+          <label for="req-phone">WhatsApp / Teléfono *</label>
+          <input id="req-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+56 9 1234 5678" />
+        </div>
+
+        <div class="s-field">
+          <label for="req-email">Correo electrónico *</label>
+          <input id="req-email" name="email" type="email" required autocomplete="email" placeholder="nombre@empresa.cl" />
+        </div>
+
+        <div class="s-field s-field--full">
+          <label for="req-billing">Documento tributario</label>
+          <select id="req-billing" name="billingType">
+            <option value="boleta">Boleta electrónica</option>
+            <option value="factura">Factura electrónica (indicar RUT y razón social en notas)</option>
+          </select>
+        </div>
+
+        <div class="s-field s-field--full">
+          <label for="req-notes">Servicios, horario, redes, transferencia o notas (opcional)</label>
+          <textarea
+            id="req-notes"
+            name="notes"
+            rows="4"
+            placeholder="Indícanos brevemente tus redes sociales, servicios principales, si necesitas dominio propio o datos de facturación..."
+          ></textarea>
+        </div>
+
+        <div class="s-field s-field--full">
+          <label class="s-consent">
+            <input type="checkbox" id="req-consent" name="consent" required />
+            <span>
+              Autorizo el tratamiento de mis datos exclusivamente para gestionar esta solicitud y crear mi tarjeta digital, conforme a la{' '}
+              <a href="/privacidad" target="_blank">Política de Privacidad</a> y la{' '}
+              <a href="/ley-de-datos" target="_blank">Ley de Datos Personales (21.719)</a>.
+            </span>
+          </label>
+        </div>
+
+        <div class="s-field s-field--full" style="margin-top: 6px;">
+          <button type="submit" class="s-btn s-btn--primary s-btn--full" id="req-submit-btn">
+            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+            <span>Enviar solicitud</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  const form = document.getElementById('card-request-form') as HTMLFormElement | null;
+  const feedback = document.getElementById('request-feedback');
+  const successBox = document.getElementById('request-success');
+  const successWaLink = document.getElementById('success-wa-link') as HTMLAnchorElement | null;
+  const submitBtn = document.getElementById('req-submit-btn') as HTMLButtonElement | null;
+
+  const nameInput = document.getElementById('req-name') as HTMLInputElement | null;
+  const slugInput = document.getElementById('req-slug') as HTMLInputElement | null;
+  const slugPreview = document.getElementById('req-slug-preview');
+
+  function toSlug(val: string): string {
+    return val
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  let slugTouched = false;
+  function updatePreview() {
+    if (!slugPreview || !slugInput) return;
+    slugPreview.textContent = `vuc.cl/${toSlug(slugInput.value) || 'tu-nombre'}`;
+  }
+
+  nameInput?.addEventListener('input', () => {
+    if (!slugTouched && slugInput) {
+      slugInput.value = toSlug(nameInput.value);
+      updatePreview();
+    }
+  });
+
+  slugInput?.addEventListener('input', () => {
+    slugTouched = Boolean(slugInput.value.trim());
+    updatePreview();
+  });
+
+  function showError(msg: string) {
+    if (!feedback) return;
+    feedback.style.display = 'block';
+    feedback.className = 's-alert';
+    feedback.textContent = msg;
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (feedback) feedback.style.display = 'none';
+
+    const formData = new FormData(form);
+    const fullName = String(formData.get('fullName') ?? '').trim();
+    const role = String(formData.get('role') ?? '').trim();
+    const phone = String(formData.get('phone') ?? '').trim();
+    const email = String(formData.get('email') ?? '').trim();
+    const consent = formData.get('consent') === 'on';
+
+    if (!fullName || !role || !phone || !email) {
+      showError('Por favor completa tu nombre, cargo, WhatsApp/teléfono y correo electrónico.');
+      return;
+    }
+
+    if (!consent) {
+      showError('Debes marcar la casilla de autorización de datos para enviar tu solicitud.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enviando solicitud...';
+    }
+
+    try {
+      const res = await fetch('/api/requests', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const payload = (await res.json()) as { ok?: boolean; id?: number; error?: string };
+      if (!res.ok || !payload.ok) {
+        showError(payload.error || 'No se pudo enviar la solicitud. Intenta nuevamente.');
+        return;
+      }
+
+      const planSelect = document.getElementById('req-plan') as HTMLSelectElement | null;
+      const tplSelect = document.getElementById('req-template') as HTMLSelectElement | null;
+      const planLabel = planSelect?.selectedOptions[0]?.textContent?.trim() || '';
+      const tplLabel = tplSelect?.selectedOptions[0]?.textContent?.trim() || '';
+      const waDigits = form.dataset.waDigits || '56985460637';
+
+      const waMsg = [
+        `Hola VUC.cl! Acabo de enviar mi solicitud (#${payload.id || 'nueva'}).`,
+        `• Nombre: ${fullName}`,
+        `• Cargo: ${role}`,
+        `• Plan: ${planLabel}`,
+        `• Plantilla: ${tplLabel}`,
+        slugInput?.value ? `• Enlace deseado: vuc.cl/${toSlug(slugInput.value)}` : '',
+        'Te adjunto mi foto/logo a continuación 👇',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      if (successWaLink) {
+        successWaLink.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(waMsg)}`;
+      }
+
+      form.style.display = 'none';
+      if (successBox) successBox.style.display = 'block';
+    } catch {
+      showError('Hubo un problema de conexión. Puedes escribirnos directamente por WhatsApp.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enviar solicitud';
+      }
+    }
+  });
+</script>

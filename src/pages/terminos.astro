@@ -1,0 +1,71 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { PUBLIC_CACHE_CONTROL } from '../lib/cards';
+import { SITE_CONTACT } from '../lib/site-data';
+
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+---
+
+<SiteLayout
+  title="Términos y Condiciones · VUC.cl"
+  description="Términos y condiciones de uso, contratación, cambios, renovaciones, dominio propio y despacho de tarjetas digitales y físicas NFC en VUC.cl."
+  activeNav="legal"
+>
+  <section class="site-container">
+    <div class="s-page-hero">
+      <span class="s-eyebrow">Legal</span>
+      <h1>Términos y Condiciones</h1>
+      <p class="legal-meta">Última actualización: {SITE_CONTACT.lastLegalUpdate} · República de Chile</p>
+    </div>
+
+    <article class="s-panel legal-article">
+      <h2>1. Objeto y alcance del servicio</h2>
+      <p>
+        <strong>VUC.cl</strong> (un producto de <strong>{SITE_CONTACT.parentBrand}</strong>) ofrece la creación, alojamiento y mantenimiento de tarjetas de presentación digitales interactivas accesibles mediante enlace corto, código QR y soportes físicos con chip NFC. Al solicitar o utilizar nuestros servicios, aceptas estos Términos y Condiciones.
+      </p>
+
+      <h2>2. Modalidades de contratación y precios</h2>
+      <ul>
+        <li><strong>VUC Start (Pago único):</strong> cubre el diseño inicial y la publicación de la tarjeta digital básica. Los cambios posteriores de datos o diseño se cotizan por separado.</li>
+        <li><strong>VUC Pro (Plan anual):</strong> incluye funciones avanzadas (catálogo de servicios cotizable, transferencia bancaria opcional, intercambio de contacto, horario), actualizaciones de información incluidas (hasta 2 solicitudes al mes) y 1 cambio de plantilla anual.</li>
+        <li><strong>VUC Empresas:</strong> condiciones y valores por volumen para equipos desde 5 usuarios con facturación electrónica SII.</li>
+        <li>Todos los precios publicados para consumidores finales incluyen <strong>IVA (19%)</strong>. Los despachos de tarjetas físicas NFC se cobran aparte salvo indicación expresa.</li>
+      </ul>
+
+      <h2>3. Plazos de entrega y revisión</h2>
+      <p>
+        La vista previa digital se entrega en un plazo referencial de <strong>24 horas hábiles</strong> desde la recepción completa de los datos del cliente y confirmación del pago. El cliente dispone de <strong>7 días corridos</strong> para solicitar correcciones de tipeo o ajustes menores sin costo. En productos físicos NFC, la producción y envío toman entre 2 y 5 días hábiles según la comuna de destino en Chile.
+      </p>
+
+      <h2>4. Renovaciones y suspensión</h2>
+      <p>
+        En planes anuales, VUC.cl enviará un aviso previo antes de la fecha de vencimiento. Si el plan no es renovado, el enlace podrá pausarse temporalmente sin eliminar de inmediato la información, permitiendo su reactivación posterior. No se aplican cargos automáticos sin autorización previa del titular.
+      </p>
+
+      <h2>5. Dominio propio del cliente</h2>
+      <p>
+        Cuando el cliente contrata la conexión de un dominio propio (por ejemplo <em>tunombre.cl</em>), dicho dominio debe ser adquirido y mantenido a nombre del cliente en NIC Chile o su registrador correspondiente. VUC.cl realiza únicamente la configuración técnica y enrutamiento HTTPS mientras el servicio de gestión anual se encuentre vigente.
+      </p>
+
+      <h2>6. Cambios, garantía y derecho a retracto</h2>
+      <p>
+        De conformidad con la <strong>Ley N° 19.496</strong> sobre Protección de los Derechos de los Consumidores, en productos confeccionados a medida o personalizados (como tarjetas digitales con datos propios o tarjetas físicas NFC impresas/grabadas con el nombre o logo del cliente), una vez iniciada la personalización o despachado el producto no aplica el derecho a retracto por arrepentimiento. Sí garantizamos la reposición gratuita de cualquier tarjeta física con defecto de fabricación o chip NFC defectuoso dentro de los 6 meses siguientes a la entrega (garantía legal).
+      </p>
+
+      <h2>7. Propiedad intelectual y uso aceptable</h2>
+      <p>
+        El cliente conserva todos los derechos sobre su marca, logotipos, fotografías y textos. El código fuente, diseño de plantillas, estructura visual y marca <strong>VUC.cl</strong> pertenecen exclusivamente a {SITE_CONTACT.parentBrand}. Queda prohibido utilizar tarjetas VUC.cl para suplantación de identidad, fraude, phishing, spam o actividades ilícitas; nos reservamos el derecho de suspender cualquier tarjeta que infrinja esta norma.
+      </p>
+
+      <h2>8. Disponibilidad y soporte</h2>
+      <p>
+        Trabajamos sobre infraestructura global de alta disponibilidad (Cloudflare) con objetivo de disponibilidad superior al 99,9%. No respondemos por interrupciones ajenas derivadas de proveedores externos (redes móviles, WhatsApp, DNS del cliente o plataformas de terceros). Para soporte o consultas, escríbenos a <a href={`mailto:${SITE_CONTACT.supportEmail}`}>{SITE_CONTACT.supportEmail}</a>.
+      </p>
+
+      <h2>9. Legislación aplicable</h2>
+      <p>
+        Estos Términos se rigen por las leyes de la <strong>República de Chile</strong>. Cualquier controversia será sometida a los tribunales competentes del domicilio legal del prestador, sin perjuicio de las normas imperativas de protección al consumidor.
+      </p>
+    </article>
+  </section>
+</SiteLayout>
