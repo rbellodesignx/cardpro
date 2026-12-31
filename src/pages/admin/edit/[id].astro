@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import AdminCardForm from '../../../components/AdminCardForm.astro';
+import { getStatsByCardMap } from '../../../lib/analytics';
 import { isAuthenticated, verifySameOrigin } from '../../../lib/auth';
 import {
   getCardById,
@@ -10,8 +11,17 @@ import {
   type CardInput,
   type CardRecord,
 } from '../../../lib/cards';
+import {
+  getSubscriptionByCardId,
+  listClients,
+  upsertSubscription,
+  type BillingCycle,
+  type SubscriptionStatus,
+} from '../../../lib/clients';
 import { parseCardForm } from '../../../lib/form-parser';
 import { saveCardOgImage, syncCardOgSlug } from '../../../lib/og-store';
+import { countPendingRequests } from '../../../lib/requests';
+import { formatClp, PRICING_PLANS } from '../../../lib/site-data';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
   return Astro.redirect('/admin/login');
@@ -29,6 +39,7 @@ if (!existingCard) {
 }
 
 let error = '';
+let subSaved = false;
 let formCard: CardRecord | CardInput = existingCard;
 
 if (Astro.request.method === 'POST') {
@@ -37,46 +48,237 @@ if (Astro.request.method === 'POST') {
     Astro.response.status = 403;
   } else {
     const form = await Astro.request.formData();
-    const input = parseCardForm(form);
-    const ogImageData = String(form.get('ogImageData') ?? '');
-    formCard = input;
+    const action = String(form.get('action') ?? '');
 
-    try {
-      const slugCheck = await validateCardSlug(db, input.slug, id);
-      if (!slugCheck.ok) {
-        error = slugCheck.error;
-        Astro.response.status = 400;
-      } else {
-        input.slug = slugCheck.slug;
-        await updateCard(db, id, input);
-        if (ogImageData) {
-          await saveCardOgImage(db, id, input.slug, ogImageData);
-        } else {
-          await syncCardOgSlug(db, id, input.slug);
-        }
-        return Astro.redirect('/admin');
+    if (action === 'save_subscription') {
+      try {
+        const rawClientId = Number(form.get('clientId'));
+        const statusRaw = String(form.get('status') ?? 'pagado') as SubscriptionStatus;
+        const validStatuses: SubscriptionStatus[] = ['pagado', 'pendiente', 'vencido', 'cortesia'];
+        const status: SubscriptionStatus = validStatuses.includes(statusRaw) ? statusRaw : 'pagado';
+        const billingCycle: BillingCycle = form.get('billingCycle') === 'unico' ? 'unico' : 'anual';
+
+        await upsertSubscription(db, {
+          cardId: id,
+          clientId: Number.isFinite(rawClientId) && rawClientId > 0 ? rawClientId : null,
+          plan: String(form.get('plan') ?? 'pro'),
+          status,
+          billingCycle,
+          amountClp: Number(form.get('amountClp') ?? 0),
+          startDate: String(form.get('startDate') ?? ''),
+          renewalDate: String(form.get('renewalDate') ?? ''),
+          invoiceRef: String(form.get('invoiceRef') ?? ''),
+          notes: String(form.get('notes') ?? ''),
+        });
+        subSaved = true;
+      } catch (e) {
+        error = e instanceof Error ? e.message : 'No se pudo guardar la suscripción.';
+        Astro.response.status = 500;
       }
-    } catch (e) {
-      error = e instanceof Error ? e.message : 'No se pudo actualizar la tarjeta.';
-      Astro.response.status = 500;
+    } else {
+      const input = parseCardForm(form);
+      const ogImageData = String(form.get('ogImageData') ?? '');
+      formCard = input;
+
+      try {
+        const slugCheck = await validateCardSlug(db, input.slug, id);
+        if (!slugCheck.ok) {
+          error = slugCheck.error;
+          Astro.response.status = 400;
+        } else {
+          input.slug = slugCheck.slug;
+          await updateCard(db, id, input);
+          if (ogImageData) {
+            await saveCardOgImage(db, id, input.slug, ogImageData);
+          } else {
+            await syncCardOgSlug(db, id, input.slug);
+          }
+          return Astro.redirect('/admin');
+        }
+      } catch (e) {
+        error = e instanceof Error ? e.message : 'No se pudo actualizar la tarjeta.';
+        Astro.response.status = 500;
+      }
     }
   }
 }
+
+const [pendingCount, clients, sub, statsMap] = await Promise.all([
+  countPendingRequests(db),
+  listClients(db),
+  getSubscriptionByCardId(db, id),
+  getStatsByCardMap(db, 30),
+]);
+
+const cardStats = statsMap.get(id) ?? {
+  views: 0,
+  vcardDownloads: 0,
+  waClicks: 0,
+  qrOpens: 0,
+  bankOpens: 0,
+  serviceQuotes: 0,
+  leadSubmits: 0,
+  totalInteractions: 0,
+};
+
+const todayIso = new Date().toISOString().slice(0, 10);
+const nextYearDate = new Date();
+nextYearDate.setUTCFullYear(nextYearDate.getUTCFullYear() + 1);
+const nextYearIso = nextYearDate.toISOString().slice(0, 10);
 ---
 
-<AdminLayout title={`Editar · ${existingCard.firstName} ${existingCard.lastName}`}>
+<AdminLayout
+  title={`Editar · ${existingCard.firstName} ${existingCard.lastName}`}
+  activeNav="dashboard"
+  pendingCount={pendingCount}
+>
   <div class="admin-shell">
-    <header class="admin-topbar">
-      <div class="admin-brand">
-        <h1>Editar Tarjeta</h1>
-        <span>vuc.cl/{existingCard.slug}</span>
+    <div class="page-head">
+      <div>
+        <h1>{existingCard.firstName} {existingCard.lastName}</h1>
+        <p>vuc.cl/{existingCard.slug} · Edita los datos de la tarjeta y su suscripción.</p>
       </div>
       <div class="admin-actions">
-        <a class="btn" href={`/${existingCard.slug}`} target="_blank">Ver en vivo</a>
-        <a class="btn" href="/admin">Volver al listado</a>
+        <a class="btn btn--sm" href={`/${existingCard.slug}`} target="_blank" rel="noopener">
+          Ver en vivo
+        </a>
+        <a class="btn btn--sm" href="/admin">Volver al Dashboard</a>
       </div>
-    </header>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));">
+      <div class="kpi-card">
+        <span class="kpi-card__label">Visitas 30d</span>
+        <span class="kpi-card__value" style="font-size:20px;">{cardStats.views}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">vCard</span>
+        <span class="kpi-card__value" style="font-size:20px;">{cardStats.vcardDownloads}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">WhatsApp</span>
+        <span class="kpi-card__value" style="font-size:20px;">{cardStats.waClicks}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">QR / Banco</span>
+        <span class="kpi-card__value" style="font-size:20px;">{cardStats.qrOpens} / {cardStats.bankOpens}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">Servicios</span>
+        <span class="kpi-card__value" style="font-size:20px;">{cardStats.serviceQuotes}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">Leads</span>
+        <span class="kpi-card__value" style="font-size:20px;">{cardStats.leadSubmits}</span>
+      </div>
+    </div>
 
     <AdminCardForm card={formCard} submitLabel="Guardar Cambios" error={error} />
+
+    <section class="panel" id="suscripcion" style="margin-top:22px;">
+      <div class="section-bar">
+        <h2>Suscripción, Cliente y Renovación</h2>
+        <a class="btn btn--sm" href="/admin/clientes">Ver todos los clientes</a>
+      </div>
+
+      {subSaved && (
+        <div class="alert alert--success">
+          Suscripción y renovación actualizadas correctamente.
+        </div>
+      )}
+
+      <form method="POST">
+        <input type="hidden" name="action" value="save_subscription" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="sub_clientId">Cliente asignado</label>
+            <select id="sub_clientId" name="clientId">
+              <option value="0">— Sin cliente asignado —</option>
+              {clients.map((cl) => (
+                <option value={cl.id} selected={sub?.clientId === cl.id}>
+                  {cl.name}{cl.rut ? ` (${cl.rut})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sub_plan">Plan</label>
+            <select id="sub_plan" name="plan">
+              {PRICING_PLANS.map((p) => (
+                <option value={p.id} selected={(sub?.plan ?? 'pro') === p.id}>
+                  {p.name} ({formatClp(p.totalPrice)})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sub_status">Estado de pago</label>
+            <select id="sub_status" name="status">
+              <option value="pagado" selected={(sub?.status ?? 'pagado') === 'pagado'}>Pagado</option>
+              <option value="pendiente" selected={sub?.status === 'pendiente'}>Pendiente</option>
+              <option value="vencido" selected={sub?.status === 'vencido'}>Vencido</option>
+              <option value="cortesia" selected={sub?.status === 'cortesia'}>Cortesía / Demo</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sub_cycle">Modalidad</label>
+            <select id="sub_cycle" name="billingCycle">
+              <option value="anual" selected={(sub?.billingCycle ?? 'anual') === 'anual'}>Anual (renovable)</option>
+              <option value="unico" selected={sub?.billingCycle === 'unico'}>Pago único</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="sub_amount">Monto cobrado (CLP IVA incl.)</label>
+            <input
+              id="sub_amount"
+              name="amountClp"
+              type="number"
+              min="0"
+              step="10"
+              value={sub ? sub.amountClp : 19990}
+            />
+          </div>
+
+          <div class="field">
+            <label for="sub_invoice">N° Boleta / Factura SII</label>
+            <input
+              id="sub_invoice"
+              name="invoiceRef"
+              type="text"
+              placeholder="Ej: BE-1042 o FE-215"
+              value={sub?.invoiceRef ?? ''}
+            />
+          </div>
+
+          <div class="field">
+            <label for="sub_start">Fecha inicio</label>
+            <input id="sub_start" name="startDate" type="date" value={sub?.startDate || todayIso} />
+          </div>
+
+          <div class="field">
+            <label for="sub_renewal">Fecha renovación</label>
+            <input
+              id="sub_renewal"
+              name="renewalDate"
+              type="date"
+              value={sub?.renewalDate || nextYearIso}
+            />
+          </div>
+
+          <div class="field field--full">
+            <label for="sub_notes">Notas internas</label>
+            <input id="sub_notes" name="notes" type="text" value={sub?.notes ?? ''} />
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button type="submit" class="btn btn--primary btn--sm">Guardar Suscripción</button>
+        </div>
+      </form>
+    </section>
   </div>
 </AdminLayout>

@@ -1,8 +1,18 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { deleteCardStats, getGlobalStats, getStatsByCardMap } from '../../lib/analytics';
 import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import { deleteCard, getDb, listCards, TEMPLATES, toggleCardActive } from '../../lib/cards';
+import {
+  computeRevenueSummary,
+  deleteSubscriptionByCardId,
+  getDaysUntil,
+  listClients,
+  listSubscriptionsMap,
+} from '../../lib/clients';
 import { deleteCardOgImage, listCardOgCardIds } from '../../lib/og-store';
+import { countPendingRequests } from '../../lib/requests';
+import { formatClp, PRICING_PLANS } from '../../lib/site-data';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
   return Astro.redirect('/admin/login');
@@ -22,7 +32,11 @@ if (Astro.request.method === 'POST') {
   if (Number.isFinite(id) && id > 0) {
     if (action === 'delete') {
       await deleteCard(db, id);
-      await deleteCardOgImage(db, id);
+      await Promise.all([
+        deleteCardOgImage(db, id),
+        deleteCardStats(db, id),
+        deleteSubscriptionByCardId(db, id),
+      ]);
     } else if (action === 'toggle') {
       const nextActive = String(form.get('nextActive')) === '1';
       await toggleCardActive(db, id, nextActive);
@@ -31,36 +45,211 @@ if (Astro.request.method === 'POST') {
   return Astro.redirect('/admin');
 }
 
-const cards = await listCards(db, false);
-const ogReadyIds = await listCardOgCardIds(db);
+const [cards, ogReadyIds, globalStats, cardStatsMap, subsMap, clients, pendingRequests] =
+  await Promise.all([
+    listCards(db, false),
+    listCardOgCardIds(db),
+    getGlobalStats(db),
+    getStatsByCardMap(db, 30),
+    listSubscriptionsMap(db),
+    listClients(db),
+    countPendingRequests(db),
+  ]);
+
+const revenue = computeRevenueSummary(subsMap);
+const activeCardsCount = cards.filter((c) => c.isActive).length;
 const missingOgCount = cards.filter((c) => !ogReadyIds.has(c.id)).length;
+const clientMap = new Map(clients.map((cl) => [cl.id, cl]));
+
 const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
+const planName = (id: string) => PRICING_PLANS.find((p) => p.id === id)?.name ?? id;
+
+const maxBarVal = Math.max(
+  1,
+  ...globalStats.series14.map((pt) => Math.max(pt.views, pt.interactions))
+);
+
+const topCards = [...cards]
+  .map((card) => ({
+    card,
+    metrics: cardStatsMap.get(card.id) ?? {
+      views: 0,
+      vcardDownloads: 0,
+      waClicks: 0,
+      qrOpens: 0,
+      bankOpens: 0,
+      serviceQuotes: 0,
+      leadSubmits: 0,
+      totalInteractions: 0,
+    },
+  }))
+  .sort((a, b) => b.metrics.views - a.metrics.views || b.metrics.totalInteractions - a.metrics.totalInteractions)
+  .slice(0, 5);
+
+const subStatusLabel: Record<string, string> = {
+  pagado: 'Pagado',
+  pendiente: 'Pendiente',
+  vencido: 'Vencido',
+  cortesia: 'Cortesía',
+};
+
+const totalWaAndQuotes30 = globalStats.last30.waClicks + globalStats.last30.serviceQuotes;
+const hasAlerts =
+  pendingRequests > 0 || revenue.overdueCount > 0 || revenue.expiringSoonCount > 0;
 ---
 
-<AdminLayout title="Panel">
+<AdminLayout title="Dashboard" activeNav="dashboard" pendingCount={pendingRequests}>
   <div class="admin-shell">
-    <header class="admin-topbar">
-      <div class="admin-brand">
-        <h1>VUC.cl</h1>
-        <span>Admin Privado ({cards.length})</span>
+    <div class="page-head">
+      <div>
+        <h1>Dashboard VUC.cl</h1>
+        <p>Resumen de tarjetas, clientes, suscripciones y analítica anónima (sin cookies ni IPs).</p>
       </div>
-
       <div class="admin-actions" style="flex-wrap: wrap;">
-        <button type="button" class="btn" id="regen-all-og-btn">
+        <button type="button" class="btn btn--sm" id="regen-all-og-btn">
           {missingOgCount > 0
             ? `Generar vistas WhatsApp (${missingOgCount})`
             : 'Regenerar vistas WhatsApp'}
         </button>
-        <a class="btn" href="/" target="_blank">Ver Portada</a>
-        <a class="btn" href="/admin/settings">Portada & WhatsApp</a>
-        <a class="btn btn--primary" href="/admin/new">+ Nueva Tarjeta</a>
-        <form method="POST" action="/admin/logout">
-          <button type="submit" class="btn">Salir</button>
-        </form>
+        <a class="btn btn--primary btn--sm" href="/admin/new">+ Nueva Tarjeta</a>
       </div>
-    </header>
+    </div>
 
-    <div id="og-batch-status" class="alert" style="display:none; background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.35); color:#bbf7d0;"></div>
+    {hasAlerts && (
+      <div class="admin-alert-bar" aria-label="Alertas accionables">
+        {pendingRequests > 0 && (
+          <a class="alert-chip alert-chip--info" href="/admin/solicitudes">
+            <strong>{pendingRequests}</strong> solicitud(es) pendiente(s) por atender →
+          </a>
+        )}
+        {revenue.overdueCount > 0 && (
+          <a class="alert-chip alert-chip--danger" href="/admin/clientes">
+            <strong>{revenue.overdueCount}</strong> suscripción(es) vencida(s) →
+          </a>
+        )}
+        {revenue.expiringSoonCount > 0 && (
+          <a class="alert-chip alert-chip--warn" href="/admin/clientes">
+            <strong>{revenue.expiringSoonCount}</strong> renovación(es) en ≤ 30 días →
+          </a>
+        )}
+      </div>
+    )}
+
+    <section class="kpi-grid" aria-label="Indicadores clave">
+      <div class="kpi-card">
+        <span class="kpi-card__label">Tarjetas activas</span>
+        <span class="kpi-card__value">{activeCardsCount}</span>
+        <span class="kpi-card__sub">de {cards.length} creadas</span>
+      </div>
+
+      <div class={`kpi-card ${pendingRequests > 0 ? 'kpi-card--accent' : ''}`}>
+        <span class="kpi-card__label">Solicitudes</span>
+        <span class="kpi-card__value">{pendingRequests}</span>
+        <span class="kpi-card__sub">pendientes / en proceso</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-card__label">Visitas (30 días)</span>
+        <span class="kpi-card__value">{globalStats.last30.views.toLocaleString('es-CL')}</span>
+        <span class="kpi-card__sub">Hoy: {globalStats.today.views} · 7d: {globalStats.last7.views}</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-card__label">Descargas vCard</span>
+        <span class="kpi-card__value">{globalStats.last30.vcardDownloads.toLocaleString('es-CL')}</span>
+        <span class="kpi-card__sub">Últimos 30 días</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-card__label">WA + Cotizaciones</span>
+        <span class="kpi-card__value">{totalWaAndQuotes30.toLocaleString('es-CL')}</span>
+        <span class="kpi-card__sub">
+          WA: {globalStats.last30.waClicks} · Serv: {globalStats.last30.serviceQuotes}
+        </span>
+      </div>
+
+      <div class="kpi-card kpi-card--success">
+        <span class="kpi-card__label">ARR Estimado</span>
+        <span class="kpi-card__value" style="font-size:21px;">{formatClp(revenue.estimatedArrClp)}</span>
+        <span class="kpi-card__sub">Cobrado total: {formatClp(revenue.totalRevenueClp)}</span>
+      </div>
+    </section>
+
+    <section class="two-col" aria-label="Tendencias y tarjetas destacadas">
+      <div class="chart-card">
+        <div class="chart-card__head">
+          <h2>Actividad últimos 14 días</h2>
+          <div class="chart-legend">
+            <span><i class="legend-dot legend-dot--views"></i>Visitas</span>
+            <span><i class="legend-dot legend-dot--inter"></i>Interacciones</span>
+          </div>
+        </div>
+        <div class="bar-chart" role="img" aria-label="Gráfico de barras de visitas e interacciones en los últimos 14 días">
+          {globalStats.series14.map((pt) => {
+            const viewsPct = Math.round((pt.views / maxBarVal) * 100);
+            const interPct = Math.round((pt.interactions / maxBarVal) * 100);
+            return (
+              <div
+                class="bar-col"
+                title={`${pt.shortLabel}: ${pt.views} visitas, ${pt.interactions} interacciones`}
+              >
+                <div class="bar-pair">
+                  <div class="bar-fill bar-fill--views" style={`height: ${Math.max(2, viewsPct)}%;`}></div>
+                  <div class="bar-fill bar-fill--inter" style={`height: ${Math.max(2, interPct)}%;`}></div>
+                </div>
+                <span class="bar-label">{pt.shortLabel}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card__head">
+          <h2>Top 5 tarjetas (30 días)</h2>
+          <a href="/admin/clientes" style="font-size:11.5px; color:var(--accent-2); text-decoration:none;">
+            Ver planes →
+          </a>
+        </div>
+        {topCards.length === 0 ? (
+          <p style="margin:0; font-size:12.5px; color:var(--muted);">
+            Aún no hay tarjetas creadas.
+          </p>
+        ) : (
+          <div class="top-list">
+            {topCards.map(({ card, metrics }, idx) => (
+              <a class="top-item" href={`/admin/edit/${card.id}`}>
+                <div style="min-width:0;">
+                  <div class="top-item__name">
+                    {idx + 1}. {card.firstName} {card.lastName}
+                  </div>
+                  <div class="top-item__slug">vuc.cl/{card.slug}</div>
+                </div>
+                <div class="top-item__stats">
+                  <div><strong>{metrics.views}</strong> vistas</div>
+                  <div style="font-size:10.5px; color:var(--muted);">
+                    {metrics.totalInteractions} interacc.
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+
+    <div
+      id="og-batch-status"
+      class="alert alert--success"
+      style="display:none;"
+    ></div>
+
+    <div class="section-bar">
+      <h2>Tarjetas creadas ({cards.length})</h2>
+      <span style="font-size:12px; color:var(--muted);">
+        Clientes registrados: {clients.length} · Pagadas: {revenue.paidCount} · Pendientes: {revenue.pendingCount}
+      </span>
+    </div>
 
     <div class="cards-grid">
       {cards.length === 0 ? (
@@ -72,6 +261,29 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
       ) : (
         cards.map((card) => {
           const hasOg = ogReadyIds.has(card.id);
+          const stats = cardStatsMap.get(card.id) ?? {
+            views: 0,
+            vcardDownloads: 0,
+            waClicks: 0,
+            qrOpens: 0,
+            bankOpens: 0,
+            serviceQuotes: 0,
+            leadSubmits: 0,
+            totalInteractions: 0,
+          };
+          const sub = subsMap.get(card.id);
+          const linkedClient = sub?.clientId ? clientMap.get(sub.clientId) : undefined;
+          const daysLeft =
+            sub?.billingCycle === 'anual' && sub.renewalDate ? getDaysUntil(sub.renewalDate) : null;
+          const renewalLabel =
+            daysLeft === null
+              ? ''
+              : daysLeft < 0
+                ? `Vencida hace ${Math.abs(daysLeft)}d`
+                : daysLeft <= 30
+                  ? `Renueva en ${daysLeft}d`
+                  : `Renueva ${sub?.renewalDate}`;
+
           const ogMetaPayload = JSON.stringify({
             id: card.id,
             slug: card.slug,
@@ -87,6 +299,7 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
             accent2: card.theme.accent2,
             accent3: card.theme.accent3,
           });
+
           return (
             <div class="card-row" data-og-card={ogMetaPayload}>
               <div class="card-row__info">
@@ -103,9 +316,9 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
                   )}
                 </div>
                 <div>
-                  <h2 class="card-row__name">
+                  <h3 class="card-row__name">
                     {card.firstName} {card.lastName}
-                  </h2>
+                  </h3>
                   <div class="card-row__meta">
                     <span>vuc.cl/{card.slug}</span>
                     <span>·</span>
@@ -119,8 +332,55 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
                       data-og-badge
                       title="Estado de la imagen personalizada para WhatsApp"
                     >
-                      {hasOg ? 'OG WhatsApp OK' : 'Sin preview OG'}
+                      {hasOg ? 'OG OK' : 'Sin OG'}
                     </span>
+                    {sub ? (
+                      <>
+                        <span class={`status-badge status-badge--${sub.status}`}>
+                          {planName(sub.plan)} · {subStatusLabel[sub.status] ?? sub.status}
+                        </span>
+                        {renewalLabel && (
+                          <span
+                            class={`pill ${
+                              daysLeft !== null && daysLeft < 0
+                                ? 'pill--paused'
+                                : daysLeft !== null && daysLeft <= 30
+                                  ? ''
+                                  : ''
+                            }`}
+                            style={
+                              daysLeft !== null && daysLeft >= 0 && daysLeft <= 30
+                                ? 'color:#fde68a; border-color:rgba(245,158,11,0.45);'
+                                : undefined
+                            }
+                          >
+                            {renewalLabel}
+                          </span>
+                        )}
+                        {linkedClient && (
+                          <span class="pill" title="Cliente asignado">
+                            {linkedClient.name}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <a
+                        class="pill"
+                        href={`/admin/edit/${card.id}#suscripcion`}
+                        style="color:var(--muted); text-decoration:none;"
+                      >
+                        Sin plan asignado
+                      </a>
+                    )}
+                  </div>
+
+                  <div class="card-row__stats" aria-label="Métricas últimos 30 días">
+                    <span class="stat-chip"><strong>{stats.views}</strong> visitas</span>
+                    <span class="stat-chip"><strong>{stats.vcardDownloads}</strong> vCard</span>
+                    <span class="stat-chip"><strong>{stats.waClicks}</strong> WA</span>
+                    <span class="stat-chip"><strong>{stats.qrOpens}</strong> QR</span>
+                    <span class="stat-chip"><strong>{stats.serviceQuotes}</strong> serv.</span>
+                    <span class="stat-chip"><strong>{stats.leadSubmits}</strong> leads</span>
                   </div>
                 </div>
               </div>
@@ -133,7 +393,7 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
                 >
                   Copiar link
                 </button>
-                <a class="btn btn--sm" href={`/${card.slug}`} target="_blank">
+                <a class="btn btn--sm" href={`/${card.slug}`} target="_blank" rel="noopener">
                   Abrir
                 </a>
                 <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>
@@ -149,7 +409,7 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
                 </form>
                 <form
                   method="POST"
-                  onsubmit="return confirm('¿Eliminar esta tarjeta permanentemente?');"
+                  onsubmit="return confirm('¿Eliminar esta tarjeta, sus estadísticas y suscripción permanentemente?');"
                 >
                   <input type="hidden" name="action" value="delete" />
                   <input type="hidden" name="id" value={card.id} />
@@ -222,7 +482,7 @@ const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
           okCount++;
           const badge = row.querySelector<HTMLElement>('[data-og-badge]');
           if (badge) {
-            badge.textContent = 'OG WhatsApp OK';
+            badge.textContent = 'OG OK';
             badge.classList.add('pill--active');
           }
         } else {

@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import { getDb } from '../../lib/cards';
+import { countPendingRequests } from '../../lib/requests';
 import { getSiteSettings, saveSiteSettings, type SiteFeature } from '../../lib/settings';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
@@ -52,29 +53,28 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const settings = await getSiteSettings(db);
+const [settings, pendingCount] = await Promise.all([
+  getSiteSettings(db),
+  countPendingRequests(db),
+]);
 ---
 
-<AdminLayout title="Portada & WhatsApp">
+<AdminLayout title="Portada & WhatsApp" activeNav="config" pendingCount={pendingCount}>
   <div class="admin-shell">
-    <header class="admin-topbar">
-      <div class="admin-brand">
-        <h1>Portada & WhatsApp</h1>
-        <span>VUC.cl</span>
+    <div class="page-head">
+      <div>
+        <h1>Portada &amp; WhatsApp</h1>
+        <p>Configura el WhatsApp principal, el texto del botón y las ventajas mostradas en el sitio.</p>
       </div>
       <div class="admin-actions">
-        <a class="btn" href="/" target="_blank">Ver Portada</a>
-        <a class="btn" href="/admin">Volver a Tarjetas</a>
+        <a class="btn btn--sm" href="/" target="_blank" rel="noopener">Ver Portada</a>
       </div>
-    </header>
+    </div>
 
     <form method="POST" class="panel">
       {error && <div class="alert">{error}</div>}
       {saved && (
-        <div
-          class="alert"
-          style="background:rgba(34,197,94,0.12); border-color:rgba(34,197,94,0.35); color:#bbf7d0;"
-        >
+        <div class="alert alert--success">
           Configuración de portada VUC.cl guardada correctamente.
         </div>
       )}

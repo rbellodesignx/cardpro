@@ -56,3 +56,43 @@ CREATE TABLE IF NOT EXISTS card_requests (
   status TEXT NOT NULL DEFAULT 'pendiente',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS clients (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  rut TEXT,
+  email TEXT,
+  phone TEXT,
+  client_type TEXT NOT NULL DEFAULT 'persona',
+  billing_type TEXT NOT NULL DEFAULT 'boleta',
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS card_subscriptions (
+  card_id INTEGER PRIMARY KEY,
+  client_id INTEGER,
+  plan TEXT NOT NULL DEFAULT 'pro',
+  status TEXT NOT NULL DEFAULT 'pagado',
+  billing_cycle TEXT NOT NULL DEFAULT 'anual',
+  amount_clp INTEGER NOT NULL DEFAULT 19990,
+  start_date TEXT,
+  renewal_date TEXT,
+  invoice_ref TEXT,
+  notes TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS card_stats_daily (
+  card_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  views INTEGER NOT NULL DEFAULT 0,
+  vcard_downloads INTEGER NOT NULL DEFAULT 0,
+  wa_clicks INTEGER NOT NULL DEFAULT 0,
+  qr_opens INTEGER NOT NULL DEFAULT 0,
+  bank_opens INTEGER NOT NULL DEFAULT 0,
+  service_quotes INTEGER NOT NULL DEFAULT 0,
+  lead_submits INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (card_id, day)
+);

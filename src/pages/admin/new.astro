@@ -2,16 +2,112 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import AdminCardForm from '../../components/AdminCardForm.astro';
 import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
-import { createCard, getDb, validateCardSlug, type CardInput } from '../../lib/cards';
+import {
+  createCard,
+  getDb,
+  getDynamicBrandYear,
+  TEMPLATES,
+  validateCardSlug,
+  type CardInput,
+  type CardTemplate,
+} from '../../lib/cards';
+import { upsertSubscription } from '../../lib/clients';
 import { parseCardForm } from '../../lib/form-parser';
 import { saveCardOgImage } from '../../lib/og-store';
+import {
+  countPendingRequests,
+  getCardRequestById,
+  updateCardRequestStatus,
+  type CardRequestRecord,
+} from '../../lib/requests';
+import { formatClp, PRICING_PLANS } from '../../lib/site-data';
 
 if (!(await isAuthenticated(Astro.request, Astro.locals))) {
   return Astro.redirect('/admin/login');
 }
 
+const db = getDb(Astro.locals);
+const pendingCount = await countPendingRequests(db);
+
+function slugifyName(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function buildDraftFromRequest(req: CardRequestRecord): CardInput {
+  const parts = req.fullName.trim().split(/\s+/);
+  const firstName = parts[0] || req.fullName.trim();
+  const lastName = parts.slice(1).join(' ');
+  const initials = `${firstName.charAt(0)}${lastName.charAt(0) || ''}`.toUpperCase();
+  const tpl = TEMPLATES.find((t) => t.id === req.template) ?? TEMPLATES[0];
+  const digits = req.phone.replace(/[^\d]/g, '');
+  const waHref = digits ? `https://wa.me/${digits}` : '';
+  const desiredSlug = slugifyName(req.desiredSlug || req.fullName) || 'nueva-tarjeta';
+
+  return {
+    slug: desiredSlug,
+    template: tpl.id as CardTemplate,
+    firstName,
+    lastName,
+    initials: initials || 'VU',
+    avatarUrl: '',
+    role: req.role,
+    company: req.company ?? '',
+    bio: `${req.role}${req.company ? ` en ${req.company}` : ''}. Atención directa y cotizaciones rápidas.`,
+    tags: ['Asesoría', 'Proyectos', 'Soporte', 'Cotizaciones'],
+    theme: {
+      accent: tpl.accent,
+      accent2: tpl.accent2,
+      accent3: tpl.accent3,
+    },
+    contacts: [
+      { type: 'whatsapp', label: 'WhatsApp', value: req.phone, href: waHref, action: 'link' },
+      { type: 'email', label: 'Correo', value: req.email, href: '', action: 'copy' },
+    ],
+    socials: [],
+    vcard: {
+      phone: req.phone,
+      email: req.email,
+      organization: req.company ?? '',
+      title: req.role,
+      website: '',
+      address: '',
+      avatarShape: 'circle',
+      schedule: 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno',
+      leadExchange: true,
+      services: {
+        buttonLabel: 'Ver catálogo de servicios',
+        title: 'Nuestros Servicios',
+        intro: 'Marca uno o más para cotizar directo por WhatsApp.',
+        items: [
+          { name: 'Diagnóstico y Asesoría Inicial', icon: 'fa-clipboard-check', badge: 'Evaluación' },
+          { name: 'Ejecución de Servicio a Medida', icon: 'fa-gears', badge: 'Proyectos' },
+          { name: 'Plan de Mantención y Soporte', icon: 'fa-shield-halved', badge: 'Mensual' },
+          { name: 'Atención Express / Urgencias', icon: 'fa-bolt', badge: '24–48 hrs' },
+        ],
+      },
+    },
+    brandName: 'VUC.cl',
+    brandYear: getDynamicBrandYear(),
+    isActive: true,
+  };
+}
+
 let error = '';
 let draftCard: CardInput | undefined;
+let linkedRequest: CardRequestRecord | null = null;
+
+const queryReqId = Number(Astro.url.searchParams.get('request'));
+if (Number.isFinite(queryReqId) && queryReqId > 0) {
+  linkedRequest = await getCardRequestById(db, queryReqId);
+  if (linkedRequest && Astro.request.method === 'GET') {
+    draftCard = buildDraftFromRequest(linkedRequest);
+  }
+}
 
 if (Astro.request.method === 'POST') {
   if (!verifySameOrigin(Astro.request)) {
@@ -21,10 +117,10 @@ if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData();
     const input = parseCardForm(form);
     const ogImageData = String(form.get('ogImageData') ?? '');
+    const requestId = Number(form.get('requestId')) || (Number.isFinite(queryReqId) ? queryReqId : 0);
     draftCard = input;
 
     try {
-      const db = getDb(Astro.locals);
       const slugCheck = await validateCardSlug(db, input.slug);
       if (!slugCheck.ok) {
         error = slugCheck.error;
@@ -35,6 +131,29 @@ if (Astro.request.method === 'POST') {
         if (ogImageData && newId > 0) {
           await saveCardOgImage(db, newId, input.slug, ogImageData);
         }
+
+        if (requestId > 0 && newId > 0) {
+          const reqRecord = await getCardRequestById(db, requestId);
+          if (reqRecord) {
+            await updateCardRequestStatus(db, requestId, 'completada');
+            const planMeta = PRICING_PLANS.find((p) => p.id === reqRecord.plan);
+            const isOneTime = reqRecord.plan === 'start';
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const nextYear = new Date();
+            nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
+            await upsertSubscription(db, {
+              cardId: newId,
+              plan: reqRecord.plan || 'pro',
+              status: 'pendiente',
+              billingCycle: isOneTime ? 'unico' : 'anual',
+              amountClp: planMeta?.totalPrice ?? 19990,
+              startDate: todayIso,
+              renewalDate: isOneTime ? '' : nextYear.toISOString().slice(0, 10),
+              notes: `Creada desde solicitud #${reqRecord.id} (${reqRecord.billingType}).`,
+            });
+          }
+        }
+
         return Astro.redirect('/admin');
       }
     } catch (e) {
@@ -43,20 +162,48 @@ if (Astro.request.method === 'POST') {
     }
   }
 }
+
+const linkedPlanMeta = linkedRequest
+  ? PRICING_PLANS.find((p) => p.id === linkedRequest?.plan)
+  : undefined;
 ---
 
-<AdminLayout title="Nueva Tarjeta">
+<AdminLayout title="Nueva Tarjeta" activeNav="nueva" pendingCount={pendingCount}>
   <div class="admin-shell">
-    <header class="admin-topbar">
-      <div class="admin-brand">
+    <div class="page-head">
+      <div>
         <h1>Nueva Tarjeta</h1>
-        <span>VUC.cl</span>
+        <p>Crea y publica una nueva tarjeta digital en VUC.cl con vista previa OG para WhatsApp.</p>
       </div>
       <div class="admin-actions">
-        <a class="btn" href="/admin">Volver al listado</a>
+        <a class="btn btn--sm" href="/admin">Volver al Dashboard</a>
       </div>
-    </header>
+    </div>
 
-    <AdminCardForm card={draftCard} submitLabel="Crear Tarjeta" error={error} />
+    {linkedRequest && (
+      <div class="panel" style="margin-bottom:18px; border-color:rgba(255,122,69,0.4);">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <strong style="color:var(--accent-2); font-size:13.5px;">
+              Prellenada desde solicitud #{linkedRequest.id} · {linkedRequest.fullName}
+            </strong>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+              Plan: {linkedPlanMeta ? `${linkedPlanMeta.name} (${formatClp(linkedPlanMeta.totalPrice)})` : linkedRequest.plan}
+              {' · '}
+              Documento: {linkedRequest.billingType === 'factura' ? 'Factura SII' : 'Boleta'}
+              {linkedRequest.notes ? ` · Nota: ${linkedRequest.notes}` : ''}
+            </div>
+          </div>
+          <a class="btn btn--sm" href="/admin/solicitudes">Ver solicitudes</a>
+        </div>
+      </div>
+    )}
+
+    <AdminCardForm
+      card={draftCard}
+      submitLabel={linkedRequest ? 'Crear Tarjeta y Completar Solicitud' : 'Crear Tarjeta'}
+      error={error}
+      requestId={linkedRequest?.id ?? null}
+    />
   </div>
 </AdminLayout>

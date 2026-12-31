@@ -11,9 +11,10 @@ interface Props {
   card?: CardRecord | CardInput;
   submitLabel: string;
   error?: string;
+  requestId?: number | null;
 }
 
-const { card, submitLabel, error } = Astro.props;
+const { card, submitLabel, error, requestId } = Astro.props;
 const isNew = !card;
 
 const DEFAULT_DEMO_SCHEDULE = 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno';
@@ -111,6 +112,9 @@ const templateThemesJson = JSON.stringify(
   data-template-themes={templateThemesJson}
 >
   {error && <div class="alert">{error}</div>}
+  {requestId && requestId > 0 && (
+    <input type="hidden" name="requestId" value={String(requestId)} />
+  )}
 
   <div class="form-grid">
     <div class="field">

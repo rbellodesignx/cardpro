@@ -1,0 +1,237 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
+import { getDb, TEMPLATES } from '../../lib/cards';
+import {
+  countPendingRequests,
+  deleteCardRequest,
+  listCardRequests,
+  updateCardRequestStatus,
+  type RequestStatus,
+} from '../../lib/requests';
+import { PRICING_PLANS } from '../../lib/site-data';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = getDb(Astro.locals);
+const VALID_STATUSES: RequestStatus[] = ['pendiente', 'en_proceso', 'completada', 'descartada'];
+
+if (Astro.request.method === 'POST') {
+  if (!verifySameOrigin(Astro.request)) {
+    return new Response('Solicitud inválida (CSRF)', { status: 403 });
+  }
+
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  const id = Number(form.get('id'));
+
+  if (Number.isFinite(id) && id > 0) {
+    if (action === 'status') {
+      const nextStatus = String(form.get('status') ?? '') as RequestStatus;
+      if (VALID_STATUSES.includes(nextStatus)) {
+        await updateCardRequestStatus(db, id, nextStatus);
+      }
+    } else if (action === 'delete') {
+      await deleteCardRequest(db, id);
+    }
+  }
+
+  const filterBack = String(form.get('filterBack') ?? '');
+  return Astro.redirect(
+    filterBack && filterBack !== 'todas'
+      ? `/admin/solicitudes?estado=${encodeURIComponent(filterBack)}`
+      : '/admin/solicitudes'
+  );
+}
+
+const [allRequests, pendingCount] = await Promise.all([
+  listCardRequests(db),
+  countPendingRequests(db),
+]);
+
+const activeFilter = Astro.url.searchParams.get('estado') || 'todas';
+const filtered =
+  activeFilter === 'todas'
+    ? allRequests
+    : allRequests.filter((r) => r.status === activeFilter);
+
+const counts = {
+  todas: allRequests.length,
+  pendiente: allRequests.filter((r) => r.status === 'pendiente').length,
+  en_proceso: allRequests.filter((r) => r.status === 'en_proceso').length,
+  completada: allRequests.filter((r) => r.status === 'completada').length,
+  descartada: allRequests.filter((r) => r.status === 'descartada').length,
+};
+
+const statusLabel: Record<RequestStatus, string> = {
+  pendiente: 'Pendiente',
+  en_proceso: 'En proceso',
+  completada: 'Completada',
+  descartada: 'Descartada',
+};
+
+const planName = (id: string) => PRICING_PLANS.find((p) => p.id === id)?.name ?? id;
+const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
+const cleanDigits = (phone: string) => phone.replace(/[^\d]/g, '');
+const formatDate = (iso: string) => {
+  if (!iso) return '';
+  return iso.replace('T', ' ').slice(0, 16);
+};
+---
+
+<AdminLayout title="Solicitudes" activeNav="solicitudes" pendingCount={pendingCount}>
+  <div class="admin-shell">
+    <div class="page-head">
+      <div>
+        <h1>Bandeja de Solicitudes</h1>
+        <p>Pedidos recibidos desde /solicitar con consentimiento de datos (Ley 21.719).</p>
+      </div>
+      <a class="btn btn--sm" href="/solicitar" target="_blank" rel="noopener">
+        Ver formulario público
+      </a>
+    </div>
+
+    <div class="filter-pills" role="tablist" aria-label="Filtrar solicitudes por estado">
+      <a
+        href="/admin/solicitudes"
+        class={`filter-pill ${activeFilter === 'todas' ? 'active' : ''}`}
+      >
+        Todas ({counts.todas})
+      </a>
+      <a
+        href="/admin/solicitudes?estado=pendiente"
+        class={`filter-pill ${activeFilter === 'pendiente' ? 'active' : ''}`}
+      >
+        Pendientes ({counts.pendiente})
+      </a>
+      <a
+        href="/admin/solicitudes?estado=en_proceso"
+        class={`filter-pill ${activeFilter === 'en_proceso' ? 'active' : ''}`}
+      >
+        En proceso ({counts.en_proceso})
+      </a>
+      <a
+        href="/admin/solicitudes?estado=completada"
+        class={`filter-pill ${activeFilter === 'completada' ? 'active' : ''}`}
+      >
+        Completadas ({counts.completada})
+      </a>
+      <a
+        href="/admin/solicitudes?estado=descartada"
+        class={`filter-pill ${activeFilter === 'descartada' ? 'active' : ''}`}
+      >
+        Descartadas ({counts.descartada})
+      </a>
+    </div>
+
+    <div class="cards-grid">
+      {filtered.length === 0 ? (
+        <div class="panel">
+          <p style="margin:0; color:var(--muted);">
+            No hay solicitudes en esta vista.
+          </p>
+        </div>
+      ) : (
+        filtered.map((req) => {
+          const waDigits = cleanDigits(req.phone);
+          const waMsg = `Hola ${req.fullName}, recibimos tu solicitud en VUC.cl para el plan ${planName(req.plan)}. ¿Continuamos con los últimos detalles para publicar tu tarjeta?`;
+          const waHref = waDigits
+            ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waMsg)}`
+            : '';
+
+          return (
+            <article class="req-card">
+              <div class="req-card__top">
+                <div>
+                  <h2 style="margin:0; font-size:17px;">
+                    #{req.id} · {req.fullName}
+                  </h2>
+                  <div class="req-card__meta">
+                    <span>{req.role}{req.company ? ` · ${req.company}` : ''}</span>
+                    <span class="pill">{planName(req.plan)}</span>
+                    <span class="pill">{tplName(req.template)}</span>
+                    <span class="pill">
+                      {req.billingType === 'factura' ? 'Factura SII' : 'Boleta'}
+                    </span>
+                    <span class={`status-badge status-badge--${req.status}`}>
+                      {statusLabel[req.status]}
+                    </span>
+                  </div>
+                </div>
+                <span style="font-size:11.5px; color:var(--muted);">
+                  {formatDate(req.createdAt)} UTC
+                </span>
+              </div>
+
+              <div class="req-card__grid">
+                <div>
+                  <span>Correo</span>
+                  <strong>{req.email}</strong>
+                </div>
+                <div>
+                  <span>Teléfono / WhatsApp</span>
+                  <strong>{req.phone}</strong>
+                </div>
+                <div>
+                  <span>Enlace deseado</span>
+                  <strong>{req.desiredSlug ? `vuc.cl/${req.desiredSlug}` : 'A definir'}</strong>
+                </div>
+                <div>
+                  <span>Consentimiento datos</span>
+                  <strong>{req.consentAccepted ? 'Aceptado' : 'No registrado'}</strong>
+                </div>
+              </div>
+
+              {req.notes && (
+                <p class="req-card__notes">{req.notes}</p>
+              )}
+
+              <div class="req-card__actions">
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                  <a class="btn btn--primary btn--sm" href={`/admin/new?request=${req.id}`}>
+                    Crear tarjeta (1 clic)
+                  </a>
+                  {waHref && (
+                    <a class="btn btn--sm" href={waHref} target="_blank" rel="noopener">
+                      Responder por WhatsApp
+                    </a>
+                  )}
+                  <a class="btn btn--sm" href={`mailto:${req.email}`}>
+                    Enviar correo
+                  </a>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                  <form method="POST" style="display:flex; gap:6px; align-items:center;">
+                    <input type="hidden" name="action" value="status" />
+                    <input type="hidden" name="id" value={req.id} />
+                    <input type="hidden" name="filterBack" value={activeFilter} />
+                    <select name="status" class="inline-select" aria-label="Cambiar estado">
+                      <option value="pendiente" selected={req.status === 'pendiente'}>Pendiente</option>
+                      <option value="en_proceso" selected={req.status === 'en_proceso'}>En proceso</option>
+                      <option value="completada" selected={req.status === 'completada'}>Completada</option>
+                      <option value="descartada" selected={req.status === 'descartada'}>Descartada</option>
+                    </select>
+                    <button type="submit" class="btn btn--sm">Actualizar</button>
+                  </form>
+
+                  <form
+                    method="POST"
+                    onsubmit="return confirm('¿Eliminar esta solicitud permanentemente?');"
+                  >
+                    <input type="hidden" name="action" value="delete" />
+                    <input type="hidden" name="id" value={req.id} />
+                    <input type="hidden" name="filterBack" value={activeFilter} />
+                    <button type="submit" class="btn btn--danger btn--sm">Eliminar</button>
+                  </form>
+                </div>
+              </div>
+            </article>
+          );
+        })
+      )}
+    </div>
+  </div>
+</AdminLayout>

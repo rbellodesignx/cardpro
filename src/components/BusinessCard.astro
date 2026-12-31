@@ -124,7 +124,11 @@ const canLeadExchange =
   card.vcard.leadExchange !== false && Boolean(rawWaDigits || fallbackEmail);
 ---
 
-<div class={`tpl-${card.template}`} id="card-root">
+<div
+  class={`tpl-${card.template}`}
+  id="card-root"
+  data-card-id={card.id > 0 ? String(card.id) : ''}
+>
   <div class="stage"></div>
   <div class="blobs" aria-hidden="true">
     <div class="blob b1"></div>
@@ -719,8 +723,51 @@ const canLeadExchange =
     });
   });
 
+  const cardRoot = document.getElementById('card-root');
+  const trackedCardId = Number(cardRoot?.dataset.cardId || 0);
+
+  function trackMetric(
+    metric:
+      | 'views'
+      | 'vcard_downloads'
+      | 'wa_clicks'
+      | 'qr_opens'
+      | 'bank_opens'
+      | 'service_quotes'
+      | 'lead_submits'
+  ) {
+    if (!Number.isFinite(trackedCardId) || trackedCardId <= 0) return;
+    const payload = JSON.stringify({ cardId: trackedCardId, metric });
+    try {
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: 'application/json' });
+        navigator.sendBeacon('/api/track', blob);
+        return;
+      }
+    } catch {
+      // Fallback a fetch
+    }
+    void fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true,
+    }).catch(() => {
+      // No interrumpir UX si falla la analítica
+    });
+  }
+
+  if (trackedCardId > 0) {
+    trackMetric('views');
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('.contacts a[href*="wa.me/"]').forEach((link) => {
+    link.addEventListener('click', () => trackMetric('wa_clicks'));
+  });
+
   const saveBtn = document.getElementById('save-vcard-btn');
   saveBtn?.addEventListener('click', () => {
+    trackMetric('vcard_downloads');
     showToast('Abriendo contacto (.vcf)...');
   });
 
@@ -810,6 +857,10 @@ const canLeadExchange =
     quoteWaBtn.href = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
   }
 
+  quoteWaBtn?.addEventListener('click', () => {
+    trackMetric('service_quotes');
+  });
+
   serviceCards.forEach((itemBtn) => {
     itemBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -875,6 +926,7 @@ const canLeadExchange =
 
     leadDialog?.close();
     leadForm.reset();
+    trackMetric('lead_submits');
     showToast('Abriendo envío de tus datos...');
   });
 
@@ -897,12 +949,16 @@ const canLeadExchange =
   openQrBtn?.addEventListener('click', () => {
     setQrTab('share');
     qrDialog?.showModal();
+    trackMetric('qr_opens');
   });
 
   tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetTab = btn.dataset.qrTab === 'bank' ? 'bank' : 'share';
       setQrTab(targetTab);
+      if (targetTab === 'bank') {
+        trackMetric('bank_opens');
+      }
     });
   });
 
@@ -950,7 +1006,6 @@ const canLeadExchange =
     }
   });
 
-  const cardRoot = document.getElementById('card-root');
   const modeToggleBtn = document.getElementById('mode-toggle-btn');
   const isDefaultLight =
     cardRoot?.classList.contains('tpl-minimal-light') ||

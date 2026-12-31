@@ -1,0 +1,460 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
+import { getDb, listCards } from '../../lib/cards';
+import {
+  computeRevenueSummary,
+  createClient,
+  deleteClient,
+  getDaysUntil,
+  listClients,
+  listSubscriptionsMap,
+  updateClient,
+  upsertSubscription,
+  type BillingCycle,
+  type SubscriptionStatus,
+} from '../../lib/clients';
+import { countPendingRequests } from '../../lib/requests';
+import { formatClp, PRICING_PLANS } from '../../lib/site-data';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = getDb(Astro.locals);
+let feedback = '';
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  if (!verifySameOrigin(Astro.request)) {
+    return new Response('Solicitud inválida (CSRF)', { status: 403 });
+  }
+
+  try {
+    const form = await Astro.request.formData();
+    const action = String(form.get('action') ?? '');
+
+    if (action === 'create_client') {
+      const name = String(form.get('name') ?? '').trim();
+      if (!name) {
+        error = 'El nombre o razón social del cliente es obligatorio.';
+      } else {
+        await createClient(db, {
+          name,
+          rut: String(form.get('rut') ?? ''),
+          email: String(form.get('email') ?? ''),
+          phone: String(form.get('phone') ?? ''),
+          clientType: form.get('clientType') === 'empresa' ? 'empresa' : 'persona',
+          billingType: form.get('billingType') === 'factura' ? 'factura' : 'boleta',
+          notes: String(form.get('notes') ?? ''),
+        });
+        feedback = 'Cliente registrado correctamente.';
+      }
+    } else if (action === 'update_client') {
+      const id = Number(form.get('id'));
+      const name = String(form.get('name') ?? '').trim();
+      if (Number.isFinite(id) && id > 0 && name) {
+        await updateClient(db, id, {
+          name,
+          rut: String(form.get('rut') ?? ''),
+          email: String(form.get('email') ?? ''),
+          phone: String(form.get('phone') ?? ''),
+          clientType: form.get('clientType') === 'empresa' ? 'empresa' : 'persona',
+          billingType: form.get('billingType') === 'factura' ? 'factura' : 'boleta',
+          notes: String(form.get('notes') ?? ''),
+        });
+        feedback = 'Datos del cliente actualizados.';
+      }
+    } else if (action === 'delete_client') {
+      const id = Number(form.get('id'));
+      if (Number.isFinite(id) && id > 0) {
+        await deleteClient(db, id);
+        feedback = 'Cliente eliminado (las tarjetas quedaron sin cliente asignado).';
+      }
+    } else if (action === 'save_subscription') {
+      const cardId = Number(form.get('cardId'));
+      if (Number.isFinite(cardId) && cardId > 0) {
+        const rawClientId = Number(form.get('clientId'));
+        const statusRaw = String(form.get('status') ?? 'pagado') as SubscriptionStatus;
+        const validStatuses: SubscriptionStatus[] = ['pagado', 'pendiente', 'vencido', 'cortesia'];
+        const status: SubscriptionStatus = validStatuses.includes(statusRaw) ? statusRaw : 'pagado';
+        const billingCycle: BillingCycle = form.get('billingCycle') === 'unico' ? 'unico' : 'anual';
+
+        await upsertSubscription(db, {
+          cardId,
+          clientId: Number.isFinite(rawClientId) && rawClientId > 0 ? rawClientId : null,
+          plan: String(form.get('plan') ?? 'pro'),
+          status,
+          billingCycle,
+          amountClp: Number(form.get('amountClp') ?? 0),
+          startDate: String(form.get('startDate') ?? ''),
+          renewalDate: String(form.get('renewalDate') ?? ''),
+          invoiceRef: String(form.get('invoiceRef') ?? ''),
+          notes: String(form.get('notes') ?? ''),
+        });
+        feedback = 'Suscripción y renovación guardadas.';
+      }
+    }
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'Ocurrió un error al procesar la acción.';
+  }
+}
+
+const [cards, clients, subsMap, pendingCount] = await Promise.all([
+  listCards(db, false),
+  listClients(db),
+  listSubscriptionsMap(db),
+  countPendingRequests(db),
+]);
+
+const revenue = computeRevenueSummary(subsMap);
+const clientMap = new Map(clients.map((c) => [c.id, c]));
+
+const cardsCountByClient = new Map<number, number>();
+for (const sub of subsMap.values()) {
+  if (sub.clientId) {
+    cardsCountByClient.set(sub.clientId, (cardsCountByClient.get(sub.clientId) ?? 0) + 1);
+  }
+}
+
+const planName = (id: string) => PRICING_PLANS.find((p) => p.id === id)?.name ?? id;
+const todayIso = new Date().toISOString().slice(0, 10);
+const nextYearDate = new Date();
+nextYearDate.setUTCFullYear(nextYearDate.getUTCFullYear() + 1);
+const nextYearIso = nextYearDate.toISOString().slice(0, 10);
+---
+
+<AdminLayout title="Clientes y Planes" activeNav="clientes" pendingCount={pendingCount}>
+  <div class="admin-shell">
+    <div class="page-head">
+      <div>
+        <h1>Clientes, Planes y Renovaciones</h1>
+        <p>Control de facturación (boleta/factura SII), vencimientos anuales y clientes asignados a cada tarjeta.</p>
+      </div>
+    </div>
+
+    {error && <div class="alert">{error}</div>}
+    {feedback && <div class="alert alert--success">{feedback}</div>}
+
+    <section class="kpi-grid" aria-label="Resumen comercial">
+      <div class="kpi-card">
+        <span class="kpi-card__label">Clientes</span>
+        <span class="kpi-card__value">{clients.length}</span>
+        <span class="kpi-card__sub">registrados</span>
+      </div>
+      <div class="kpi-card kpi-card--success">
+        <span class="kpi-card__label">Total cobrado</span>
+        <span class="kpi-card__value" style="font-size:21px;">{formatClp(revenue.totalRevenueClp)}</span>
+        <span class="kpi-card__sub">{revenue.paidCount} tarjeta(s) pagada(s)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-card__label">ARR Recurrente</span>
+        <span class="kpi-card__value" style="font-size:21px;">{formatClp(revenue.estimatedArrClp)}</span>
+        <span class="kpi-card__sub">planes anuales pagados</span>
+      </div>
+      <div class={`kpi-card ${revenue.overdueCount > 0 ? 'kpi-card--accent' : ''}`}>
+        <span class="kpi-card__label">Por vencer / vencidas</span>
+        <span class="kpi-card__value">{revenue.expiringSoonCount + revenue.overdueCount}</span>
+        <span class="kpi-card__sub">
+          {revenue.overdueCount} vencida(s) · {revenue.expiringSoonCount} ≤ 30d
+        </span>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-bottom:22px;">
+      <div class="section-bar">
+        <h2>Suscripciones y Renovaciones por Tarjeta ({cards.length})</h2>
+        <span style="font-size:12px; color:var(--muted);">Haz clic en una tarjeta para editar su plan</span>
+      </div>
+
+      {cards.length === 0 ? (
+        <p style="margin:0; color:var(--muted); font-size:13px;">Aún no hay tarjetas creadas.</p>
+      ) : (
+        <div class="cards-grid">
+          {cards.map((card) => {
+            const sub = subsMap.get(card.id);
+            const assignedClient = sub?.clientId ? clientMap.get(sub.clientId) : undefined;
+            const daysLeft =
+              sub?.billingCycle === 'anual' && sub.renewalDate ? getDaysUntil(sub.renewalDate) : null;
+            const isUrgent = daysLeft !== null && daysLeft <= 30 && sub?.status !== 'cortesia';
+
+            return (
+              <details class="sub-editor" open={isUrgent}>
+                <summary>
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                    <strong style="font-size:14px;">{card.firstName} {card.lastName}</strong>
+                    <span style="font-size:12px; color:var(--muted);">vuc.cl/{card.slug}</span>
+                    {sub ? (
+                      <span class={`status-badge status-badge--${sub.status}`}>
+                        {planName(sub.plan)} · {sub.status}
+                      </span>
+                    ) : (
+                      <span class="pill">Sin suscripción</span>
+                    )}
+                    {assignedClient && <span class="pill">{assignedClient.name}</span>}
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);">
+                    {sub && <span>{formatClp(sub.amountClp)} ({sub.billingCycle})</span>}
+                    {daysLeft !== null && (
+                      <span
+                        class={`pill ${daysLeft < 0 ? 'pill--paused' : ''}`}
+                        style={
+                          daysLeft >= 0 && daysLeft <= 30
+                            ? 'color:#fde68a; border-color:rgba(245,158,11,0.45);'
+                            : undefined
+                        }
+                      >
+                        {daysLeft < 0
+                          ? `Vencida ${Math.abs(daysLeft)}d`
+                          : `Renueva en ${daysLeft}d`}
+                      </span>
+                    )}
+                    <span class="btn btn--sm">Gestionar</span>
+                  </div>
+                </summary>
+
+                <form method="POST">
+                  <input type="hidden" name="action" value="save_subscription" />
+                  <input type="hidden" name="cardId" value={card.id} />
+
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>Cliente asignado</label>
+                      <select name="clientId">
+                        <option value="0">— Sin cliente asignado —</option>
+                        {clients.map((cl) => (
+                          <option value={cl.id} selected={sub?.clientId === cl.id}>
+                            {cl.name}{cl.rut ? ` (${cl.rut})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label>Plan contratado</label>
+                      <select name="plan">
+                        {PRICING_PLANS.map((p) => (
+                          <option value={p.id} selected={(sub?.plan ?? 'pro') === p.id}>
+                            {p.name} ({formatClp(p.totalPrice)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label>Estado de pago</label>
+                      <select name="status">
+                        <option value="pagado" selected={(sub?.status ?? 'pagado') === 'pagado'}>Pagado</option>
+                        <option value="pendiente" selected={sub?.status === 'pendiente'}>Pendiente</option>
+                        <option value="vencido" selected={sub?.status === 'vencido'}>Vencido</option>
+                        <option value="cortesia" selected={sub?.status === 'cortesia'}>Cortesía / Demo</option>
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label>Modalidad</label>
+                      <select name="billingCycle">
+                        <option value="anual" selected={(sub?.billingCycle ?? 'anual') === 'anual'}>Anual (renovable)</option>
+                        <option value="unico" selected={sub?.billingCycle === 'unico'}>Pago único</option>
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label>Monto cobrado (CLP IVA incl.)</label>
+                      <input
+                        name="amountClp"
+                        type="number"
+                        min="0"
+                        step="10"
+                        value={sub ? sub.amountClp : 19990}
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label>N° Boleta / Factura SII</label>
+                      <input
+                        name="invoiceRef"
+                        type="text"
+                        placeholder="Ej: BE-1042 o FE-215"
+                        value={sub?.invoiceRef ?? ''}
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label>Fecha inicio</label>
+                      <input
+                        name="startDate"
+                        type="date"
+                        value={sub?.startDate || todayIso}
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label>Fecha renovación (si es anual)</label>
+                      <input
+                        name="renewalDate"
+                        type="date"
+                        value={sub?.renewalDate || nextYearIso}
+                      />
+                    </div>
+
+                    <div class="field field--full">
+                      <label>Notas internas</label>
+                      <input
+                        name="notes"
+                        type="text"
+                        placeholder="Ej: Incluye tarjeta PVC NFC entregada en Providencia"
+                        value={sub?.notes ?? ''}
+                      />
+                    </div>
+                  </div>
+
+                  <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+                    <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>Editar tarjeta</a>
+                    <button type="submit" class="btn btn--primary btn--sm">Guardar suscripción</button>
+                  </div>
+                </form>
+              </details>
+            );
+          })}
+        </div>
+      )}
+    </section>
+
+    <section class="panel" style="margin-bottom:22px;">
+      <div class="section-bar">
+        <h2>Registrar nuevo cliente</h2>
+      </div>
+      <form method="POST">
+        <input type="hidden" name="action" value="create_client" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="cl_name">Nombre o Razón Social *</label>
+            <input id="cl_name" name="name" type="text" required placeholder="Ej: Estudio Norte SpA" />
+          </div>
+          <div class="field">
+            <label for="cl_rut">RUT (opcional)</label>
+            <input id="cl_rut" name="rut" type="text" placeholder="76.123.456-7" />
+          </div>
+          <div class="field">
+            <label for="cl_email">Correo de contacto</label>
+            <input id="cl_email" name="email" type="email" placeholder="contacto@empresa.cl" />
+          </div>
+          <div class="field">
+            <label for="cl_phone">Teléfono / WhatsApp</label>
+            <input id="cl_phone" name="phone" type="text" placeholder="+56 9 1234 5678" />
+          </div>
+          <div class="field">
+            <label for="cl_type">Tipo</label>
+            <select id="cl_type" name="clientType">
+              <option value="persona">Persona</option>
+              <option value="empresa">Empresa</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cl_billing">Documento tributario</label>
+            <select id="cl_billing" name="billingType">
+              <option value="boleta">Boleta electrónica</option>
+              <option value="factura">Factura electrónica</option>
+            </select>
+          </div>
+          <div class="field field--full">
+            <label for="cl_notes">Notas (giro, dirección o referencia)</label>
+            <input id="cl_notes" name="notes" type="text" placeholder="Ej: Giro servicios de diseño · Providencia" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button type="submit" class="btn btn--primary btn--sm">+ Agregar cliente</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-bar">
+        <h2>Registro de clientes ({clients.length})</h2>
+      </div>
+      {clients.length === 0 ? (
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Aún no hay clientes registrados. Crea el primero arriba.
+        </p>
+      ) : (
+        <div class="cards-grid">
+          {clients.map((cl) => {
+            const linkedCount = cardsCountByClient.get(cl.id) ?? 0;
+            return (
+              <details class="sub-editor">
+                <summary>
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                    <strong>{cl.name}</strong>
+                    {cl.rut && <span class="pill">{cl.rut}</span>}
+                    <span class="pill">{cl.clientType === 'empresa' ? 'Empresa' : 'Persona'}</span>
+                    <span class="pill">{cl.billingType === 'factura' ? 'Factura' : 'Boleta'}</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted);">
+                    <span>{cl.email || cl.phone || 'Sin contacto'}</span>
+                    <span class="pill pill--active">{linkedCount} tarjeta(s)</span>
+                    <span class="btn btn--sm">Editar</span>
+                  </div>
+                </summary>
+
+                <form method="POST">
+                  <input type="hidden" name="action" value="update_client" />
+                  <input type="hidden" name="id" value={cl.id} />
+                  <div class="form-grid">
+                    <div class="field">
+                      <label>Nombre o Razón Social *</label>
+                      <input name="name" type="text" required value={cl.name} />
+                    </div>
+                    <div class="field">
+                      <label>RUT</label>
+                      <input name="rut" type="text" value={cl.rut} />
+                    </div>
+                    <div class="field">
+                      <label>Correo</label>
+                      <input name="email" type="email" value={cl.email} />
+                    </div>
+                    <div class="field">
+                      <label>Teléfono / WhatsApp</label>
+                      <input name="phone" type="text" value={cl.phone} />
+                    </div>
+                    <div class="field">
+                      <label>Tipo</label>
+                      <select name="clientType">
+                        <option value="persona" selected={cl.clientType === 'persona'}>Persona</option>
+                        <option value="empresa" selected={cl.clientType === 'empresa'}>Empresa</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Documento tributario</label>
+                      <select name="billingType">
+                        <option value="boleta" selected={cl.billingType === 'boleta'}>Boleta</option>
+                        <option value="factura" selected={cl.billingType === 'factura'}>Factura</option>
+                      </select>
+                    </div>
+                    <div class="field field--full">
+                      <label>Notas</label>
+                      <input name="notes" type="text" value={cl.notes} />
+                    </div>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:14px;">
+                    <button type="submit" class="btn btn--primary btn--sm">Guardar cambios</button>
+                  </div>
+                </form>
+
+                <form
+                  method="POST"
+                  style="margin-top:8px; display:flex; justify-content:flex-end;"
+                  onsubmit="return confirm('¿Eliminar este cliente? Sus tarjetas seguirán existiendo sin cliente asignado.');"
+                >
+                  <input type="hidden" name="action" value="delete_client" />
+                  <input type="hidden" name="id" value={cl.id} />
+                  <button type="submit" class="btn btn--danger btn--sm">Eliminar cliente</button>
+                </form>
+              </details>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  </div>
+</AdminLayout>

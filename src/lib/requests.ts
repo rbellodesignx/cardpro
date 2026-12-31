@@ -1,3 +1,5 @@
+export type RequestStatus = 'pendiente' | 'en_proceso' | 'completada' | 'descartada';
+
 export interface CardRequestInput {
   plan: string;
   template: string;
@@ -14,8 +16,48 @@ export interface CardRequestInput {
 
 export interface CardRequestRecord extends CardRequestInput {
   id: number;
-  status: 'pendiente' | 'en_proceso' | 'completada' | 'descartada';
+  status: RequestStatus;
   createdAt: string;
+}
+
+interface RawRequestRow {
+  id: number;
+  plan: string;
+  template: string;
+  full_name: string;
+  role: string;
+  company: string | null;
+  email: string;
+  phone: string;
+  desired_slug: string | null;
+  billing_type: string;
+  notes: string | null;
+  consent_accepted: number;
+  status: string;
+  created_at: string;
+}
+
+function mapRequest(row: RawRequestRow): CardRequestRecord {
+  const validStatuses: RequestStatus[] = ['pendiente', 'en_proceso', 'completada', 'descartada'];
+  const status = validStatuses.includes(row.status as RequestStatus)
+    ? (row.status as RequestStatus)
+    : 'pendiente';
+  return {
+    id: row.id,
+    plan: row.plan,
+    template: row.template,
+    fullName: row.full_name,
+    role: row.role,
+    company: row.company ?? '',
+    email: row.email,
+    phone: row.phone,
+    desiredSlug: row.desired_slug ?? '',
+    billingType: row.billing_type === 'factura' ? 'factura' : 'boleta',
+    notes: row.notes ?? '',
+    consentAccepted: row.consent_accepted === 1,
+    status,
+    createdAt: row.created_at,
+  };
 }
 
 async function initRequestsTable(db: D1Database): Promise<void> {
@@ -81,5 +123,55 @@ export async function createCardRequest(
       .run();
 
     return res.meta.last_row_id;
+  });
+}
+
+export async function listCardRequests(db: D1Database): Promise<CardRequestRecord[]> {
+  return withRequestsTable(db, async () => {
+    const { results } = await db
+      .prepare('SELECT * FROM card_requests ORDER BY id DESC')
+      .all<RawRequestRow>();
+    return (results ?? []).map(mapRequest);
+  });
+}
+
+export async function getCardRequestById(
+  db: D1Database,
+  id: number
+): Promise<CardRequestRecord | null> {
+  return withRequestsTable(db, async () => {
+    const row = await db
+      .prepare('SELECT * FROM card_requests WHERE id = ? LIMIT 1')
+      .bind(id)
+      .first<RawRequestRow>();
+    return row ? mapRequest(row) : null;
+  });
+}
+
+export async function updateCardRequestStatus(
+  db: D1Database,
+  id: number,
+  status: RequestStatus
+): Promise<void> {
+  await withRequestsTable(db, async () => {
+    await db
+      .prepare('UPDATE card_requests SET status = ? WHERE id = ?')
+      .bind(status, id)
+      .run();
+  });
+}
+
+export async function deleteCardRequest(db: D1Database, id: number): Promise<void> {
+  await withRequestsTable(db, async () => {
+    await db.prepare('DELETE FROM card_requests WHERE id = ?').bind(id).run();
+  });
+}
+
+export async function countPendingRequests(db: D1Database): Promise<number> {
+  return withRequestsTable(db, async () => {
+    const row = await db
+      .prepare("SELECT COUNT(*) AS cnt FROM card_requests WHERE status IN ('pendiente', 'en_proceso')")
+      .first<{ cnt: number }>();
+    return Number(row?.cnt ?? 0);
   });
 }
