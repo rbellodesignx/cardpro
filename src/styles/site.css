@@ -1115,6 +1115,51 @@ html.mode-light .deck-card[data-pos='2'] {
   width: 100%;
 }
 
+.model-card-916.deck-card--light .model-card-916__screen {
+  color: #18181b;
+}
+
+.model-card-916.deck-card--dark .model-card-916__screen {
+  color: #f5f0e8;
+}
+
+.model-card-916.deck-card--light .deck-card__role,
+.model-card-916.deck-card--light .deck-card__bio {
+  color: #3f3f46;
+  opacity: 1;
+}
+
+.model-card-916.deck-card--light .deck-card__tags span,
+.model-card-916.deck-card--light .deck-card__schedule {
+  color: #27272a;
+  background: rgba(24, 24, 27, 0.05);
+  border-color: rgba(24, 24, 27, 0.14);
+  opacity: 1;
+}
+
+.model-card-916.deck-card--light .deck-card__bar,
+.model-card-916.deck-card--light .deck-card__secondary,
+.model-card-916.deck-card--light .deck-card__qr,
+.model-card-916.deck-card--light .deck-card__socials span {
+  color: #18181b;
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+.model-card-916.deck-card--light .deck-card__bar--services {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.model-card-916.deck-card--light .deck-card__pill {
+  background: rgba(24, 24, 27, 0.07);
+}
+
+.model-card-916.deck-card--light .model-card-916__footer {
+  color: #52525b;
+  border-top-color: rgba(24, 24, 27, 0.12);
+  opacity: 1;
+}
+
 .model-card-916__screen {
   position: relative;
   width: 100%;
