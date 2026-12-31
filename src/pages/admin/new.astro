@@ -191,8 +191,8 @@ if (Astro.request.method === 'POST') {
               status: 'pendiente',
               billingCycle: isOneTime ? 'unico' : 'anual',
               amountClp: isOneTime
-                ? (planMeta?.oneTimeTotalPrice ?? 34990)
-                : (planMeta?.totalPrice ?? 24990),
+                ? (planMeta?.oneTimeTotalPrice ?? 44990)
+                : (planMeta?.totalPrice ?? 29990),
               startDate: todayIso,
               renewalDate: isOneTime ? '' : nextYear.toISOString().slice(0, 10),
               notes: `Creada desde solicitud #${reqRecord.id} (${reqRecord.billingType}).`,
