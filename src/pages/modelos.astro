@@ -2,20 +2,65 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { PUBLIC_CACHE_CONTROL, TEMPLATES } from '../lib/cards';
 
+const MODEL_EXTRAS: Record<
+  string,
+  { tagline: string; bestFor: string[]; styleNote: string }
+> = {
+  'lumen-dark': {
+    tagline: 'Presencia nocturna cálida con efecto glassmorphism y alto impacto visual.',
+    bestFor: ['Consultores', 'Diseñadores', 'Agencias', 'Servicios independientes'],
+    styleNote: 'Destaca en reuniones presenciales y pantallas OLED gracias al contraste ámbar/coral.',
+  },
+  'minimal-light': {
+    tagline: 'Claridad editorial sobre fondo crema suave, sobria y atemporal.',
+    bestFor: ['Salud y bienestar', 'Abogados', 'Contadores', 'Coaches'],
+    styleNote: 'Transmite cercanía, orden y confianza inmediata en cualquier rubro profesional.',
+  },
+  'corporate-pro': {
+    tagline: 'Estética ejecutiva azul marino pensada para marcas y equipos comerciales.',
+    bestFor: ['Empresas B2B', 'Inmobiliaria', 'Ingeniería', 'Ejecutivos'],
+    styleNote: 'Avatar cuadrado ideal para logotipos corporativos o retratos formales.',
+  },
+  'emerald-glass': {
+    tagline: 'Verde bosque profundo con reflejos menta de sensación moderna y equilibrada.',
+    bestFor: ['Finanzas', 'Psicología', 'Sustentabilidad', 'Estudios boutique'],
+    styleNote: 'Una paleta diferente al clásico azul o negro que se recuerda al instante.',
+  },
+  'sunset-gradient': {
+    tagline: 'Gradiente vibrante violeta y coral con personalidad creativa y enérgica.',
+    bestFor: ['Marca personal', 'Eventos', 'Creadores', 'Estética y belleza'],
+    styleNote: 'Ideal para destacar visualmente cuando compartes tu enlace por WhatsApp o Instagram.',
+  },
+  'monochrome-ink': {
+    tagline: 'Alto contraste en blanco y negro inspirado en portadas editoriales de revista.',
+    bestFor: ['Arquitectura', 'Fotografía', 'Moda', 'Portafolios creativos'],
+    styleNote: 'Cero distracciones de color: toda la atención va a tu nombre, foto y contacto.',
+  },
+};
+
+const SHARED_FEATURES = [
+  'Modo claro y oscuro conmutables por el visitante',
+  'Descarga directa a agenda del teléfono (.vcf)',
+  'Catálogo de servicios cotizable por WhatsApp (Pro)',
+  'Código QR dual y transferencia bancaria opcional (Pro)',
+  'Botón "Enviar datos" y horario de atención (Pro)',
+  'Vista previa personalizada tipo tarjeta en WhatsApp',
+];
+
 Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 ---
 
 <SiteLayout
   title="Modelos y Demos · VUC.cl"
-  description="Explora las 6 plantillas profesionales de tarjetas digitales VUC.cl en modo claro y oscuro. Prueba cada demo interactivo en vivo."
+  description="Explora las 6 plantillas profesionales de tarjetas digitales VUC.cl en proporción real 9:16. Toca cualquier modelo para ver sus detalles, demo en vivo y cotizar."
   activeNav="modelos"
 >
   <section class="site-container">
     <div class="s-page-hero">
-      <span class="s-eyebrow">Galería interactiva</span>
+      <span class="s-eyebrow">Galería interactiva · Vista real 9:16</span>
       <h1>Elige el estilo de tu <span class="vuc-grad-text">VUC</span></h1>
       <p>
-        Todas las plantillas incluyen modo claro y oscuro, catálogo de servicios cotizable en WhatsApp, QR dual, captura de datos y vista previa personalizada.
+        Toca cualquier modelo para ver su descripción, características, paleta de colores, abrir el demo interactivo o solicitar tu tarjeta con ese diseño.
       </p>
     </div>
 
@@ -25,73 +70,219 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
       <button type="button" class="filter-pill" data-filter="light">Claros</button>
     </div>
 
-    <div class="s-grid-3" id="models-grid">
-      {TEMPLATES.map((tpl) => (
-        <article class="s-panel model-tile" data-mode={tpl.defaultMode}>
-          <a
-            href={`/demo/${tpl.id}`}
-            class={`model-tile__preview ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
-            style={`background: ${tpl.previewBg};`}
-            aria-label={`Ver demo interactivo de ${tpl.name}`}
+    <div class="models-grid-916" id="models-grid">
+      {TEMPLATES.map((tpl) => {
+        const extra = MODEL_EXTRAS[tpl.id] ?? {
+          tagline: tpl.description,
+          bestFor: ['Profesionales', 'Negocios'],
+          styleNote: '',
+        };
+        const payload = JSON.stringify({
+          id: tpl.id,
+          name: tpl.name,
+          description: tpl.description,
+          tagline: extra.tagline,
+          styleNote: extra.styleNote,
+          bestFor: extra.bestFor,
+          defaultMode: tpl.defaultMode,
+          previewBg: tpl.previewBg,
+          accent: tpl.accent,
+          accent2: tpl.accent2,
+          accent3: tpl.accent3,
+        });
+
+        return (
+          <button
+            type="button"
+            class={`model-card-916 ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
+            data-mode={tpl.defaultMode}
+            data-model-payload={payload}
+            aria-label={`Ver detalles y demo de la plantilla ${tpl.name}`}
+            aria-haspopup="dialog"
           >
-            <div
-              class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
-              style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
-            >
-              <span
-                class="deck-card__ring"
-                style={`border-color: ${tpl.accent2}75;`}
-                aria-hidden="true"
-              ></span>
-              <span class="deck-card__avatar-inner">
-                C<span style={`color: ${tpl.id === 'monochrome-ink' ? '#a1a1aa' : tpl.accent2};`}>R</span>
+            <div class="model-card-916__screen" style={`background: ${tpl.previewBg};`}>
+              <div class="model-card-916__notch" aria-hidden="true"></div>
+
+              <div class="model-card-916__inner">
+                <div
+                  class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
+                  style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+                >
+                  <span
+                    class="deck-card__ring"
+                    style={`border-color: ${tpl.accent2}75;`}
+                    aria-hidden="true"
+                  ></span>
+                  <span class="deck-card__avatar-inner">
+                    C<span style={`color: ${tpl.id === 'monochrome-ink' ? '#a1a1aa' : tpl.accent2};`}>R</span>
+                  </span>
+                </div>
+
+                <div>
+                  <h2 class="deck-card__name">
+                    Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
+                  </h2>
+                  <p class="deck-card__role">Consultora · Soluciones Pro</p>
+                </div>
+
+                <p class="deck-card__bio">
+                  Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.
+                </p>
+
+                <div class="deck-card__tags" aria-hidden="true">
+                  <span>Asesoría</span>
+                  <span>Proyectos</span>
+                  <span>Soporte</span>
+                </div>
+
+                <div class="deck-card__schedule" aria-hidden="true">
+                  <span class="deck-card__dot"></span>
+                  <span>Lun a Vie · 09:00–18:30</span>
+                </div>
+
+                <div class="deck-card__bars" aria-hidden="true">
+                  <div
+                    class="deck-card__bar deck-card__bar--services"
+                    style={`border-color: ${tpl.accent}55;`}
+                  >
+                    <i class="fas fa-layer-group" style={`color: ${tpl.accent2};`}></i>
+                    <span>Ver catálogo de servicios</span>
+                    <strong class="deck-card__pill" style={`color: ${tpl.accent2};`}>Ver</strong>
+                  </div>
+                  <div class="deck-card__bar">
+                    <i class="fab fa-whatsapp" style={`color: ${tpl.accent2};`}></i>
+                    <span>+56 9 8765 4321</span>
+                  </div>
+                  <div class="deck-card__bar">
+                    <i class="fas fa-envelope" style={`color: ${tpl.accent2};`}></i>
+                    <span>contacto@solucionespro.cl</span>
+                  </div>
+                </div>
+
+                <div class="deck-card__actions" aria-hidden="true">
+                  <span
+                    class="deck-card__primary"
+                    style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+                  >
+                    <i class="fas fa-address-card"></i>
+                    <span>Guardar</span>
+                  </span>
+                  <span class="deck-card__secondary">
+                    <i class="fas fa-paper-plane" style={`color: ${tpl.accent2};`}></i>
+                    <span>Enviar</span>
+                  </span>
+                  <span class="deck-card__qr">
+                    <i class="fas fa-qrcode"></i>
+                  </span>
+                </div>
+
+                <div class="deck-card__socials" aria-hidden="true">
+                  <span><i class="fab fa-instagram"></i></span>
+                  <span><i class="fab fa-facebook-f"></i></span>
+                  <span><i class="fab fa-linkedin-in"></i></span>
+                  <span><i class={tpl.defaultMode === 'light' ? 'fas fa-moon' : 'fas fa-sun'}></i></span>
+                </div>
+
+                <div class="model-card-916__footer" aria-hidden="true">
+                  <span>© 2027</span>
+                  <span class="model-card-916__brand" style={`color: ${tpl.accent2};`}>VUC.cl</span>
+                </div>
+              </div>
+
+              <span class="model-card-916__hover-pill" aria-hidden="true">
+                <span>Ver modelo</span>
+                <i class="fas fa-arrow-up-right-from-square"></i>
               </span>
             </div>
-            <h2 class="deck-card__name" style="margin-top: 4px;">
-              Camila <span style={`font-style:italic; font-weight:300; color:${tpl.accent2};`}>Rojas</span>
-            </h2>
-            <p class="deck-card__role">Consultora · {tpl.name}</p>
-            <span
-              class="deck-card__cta"
-              style={`color: ${tpl.defaultMode === 'light' ? tpl.accent : tpl.accent2}; margin-top: 8px;`}
-            >
-              <span>Abrir demo en vivo</span>
-              <i class="fas fa-arrow-right" aria-hidden="true"></i>
-            </span>
-          </a>
 
-          <div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-              <h3 style="margin: 0; font-family: 'Fraunces', serif; font-size: 21px; font-weight: 500;">
-                {tpl.name}
-              </h3>
-              <span style="font-size: 11px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.08em;">
+            <div class="model-card-916__meta">
+              <strong class="model-card-916__title">{tpl.name}</strong>
+              <span class="model-card-916__mode">
                 {tpl.defaultMode === 'light' ? 'Claro' : 'Oscuro'}
               </span>
             </div>
-            <p style="margin: 4px 0 0; font-size: 13px; color: var(--s-muted);">
-              {tpl.description}
-            </p>
-          </div>
-
-          <div class="model-tile__actions">
-            <a href={`/demo/${tpl.id}`} class="s-btn s-btn--sm">
-              <i class="fas fa-eye" aria-hidden="true"></i>
-              <span>Ver demo</span>
-            </a>
-            <a href={`/solicitar?modelo=${tpl.id}`} class="s-btn s-btn--primary s-btn--sm">
-              <span>Elegir este</span>
-            </a>
-          </div>
-        </article>
-      ))}
+          </button>
+        );
+      })}
     </div>
   </section>
+
+  <dialog class="model-drawer" id="model-drawer" aria-labelledby="drawer-model-name">
+    <div class="model-drawer__surface">
+      <div class="model-drawer__header">
+        <span class="model-drawer__badge" id="drawer-model-mode">Plantilla Oscura</span>
+        <button
+          type="button"
+          class="model-drawer__close"
+          id="drawer-close-btn"
+          aria-label="Cerrar panel de modelo"
+        >
+          <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="model-drawer__body">
+        <div class="model-drawer__banner" id="drawer-model-banner">
+          <div class="model-drawer__swatches" aria-label="Paleta de colores del modelo">
+            <span class="model-swatch"><i id="sw-1"></i><small id="sw-1-hex"></small></span>
+            <span class="model-swatch"><i id="sw-2"></i><small id="sw-2-hex"></small></span>
+            <span class="model-swatch"><i id="sw-3"></i><small id="sw-3-hex"></small></span>
+          </div>
+        </div>
+
+        <h2 class="model-drawer__title" id="drawer-model-name">Modelo</h2>
+        <p class="model-drawer__desc" id="drawer-model-desc"></p>
+        <p class="model-drawer__note" id="drawer-model-note"></p>
+
+        <div class="model-drawer__section">
+          <h3>Ideal para</h3>
+          <div class="model-drawer__tags" id="drawer-model-tags"></div>
+        </div>
+
+        <div class="model-drawer__section">
+          <h3>Qué incluye esta plantilla</h3>
+          <ul class="plan-features">
+            {SHARED_FEATURES.map((feat) => (
+              <li>
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span>{feat}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div class="model-drawer__actions">
+        <a href="#" id="drawer-demo-link" class="s-btn s-btn--full">
+          <i class="fas fa-eye" aria-hidden="true"></i>
+          <span>Ver demo interactivo</span>
+        </a>
+        <a href="#" id="drawer-quote-link" class="s-btn s-btn--primary s-btn--full">
+          <i class="fas fa-rocket" aria-hidden="true"></i>
+          <span>Cotizar este modelo</span>
+        </a>
+      </div>
+    </div>
+  </dialog>
 </SiteLayout>
 
 <script>
+  interface ModelPayload {
+    id: string;
+    name: string;
+    description: string;
+    tagline: string;
+    styleNote: string;
+    bestFor: string[];
+    defaultMode: 'dark' | 'light';
+    previewBg: string;
+    accent: string;
+    accent2: string;
+    accent3: string;
+  }
+
   const pills = Array.from(document.querySelectorAll<HTMLButtonElement>('.filter-pill'));
-  const tiles = Array.from(document.querySelectorAll<HTMLElement>('.model-tile'));
+  const tiles = Array.from(document.querySelectorAll<HTMLButtonElement>('.model-card-916'));
 
   pills.forEach((pill) => {
     pill.addEventListener('click', () => {
@@ -102,5 +293,83 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
         tile.style.display = show ? 'flex' : 'none';
       });
     });
+  });
+
+  const drawer = document.getElementById('model-drawer') as HTMLDialogElement | null;
+  const closeBtn = document.getElementById('drawer-close-btn');
+  const modeEl = document.getElementById('drawer-model-mode');
+  const bannerEl = document.getElementById('drawer-model-banner');
+  const nameEl = document.getElementById('drawer-model-name');
+  const descEl = document.getElementById('drawer-model-desc');
+  const noteEl = document.getElementById('drawer-model-note');
+  const tagsEl = document.getElementById('drawer-model-tags');
+  const demoLink = document.getElementById('drawer-demo-link') as HTMLAnchorElement | null;
+  const quoteLink = document.getElementById('drawer-quote-link') as HTMLAnchorElement | null;
+
+  const sw1 = document.getElementById('sw-1');
+  const sw2 = document.getElementById('sw-2');
+  const sw3 = document.getElementById('sw-3');
+  const sw1Hex = document.getElementById('sw-1-hex');
+  const sw2Hex = document.getElementById('sw-2-hex');
+  const sw3Hex = document.getElementById('sw-3-hex');
+
+  function openModelDrawer(data: ModelPayload) {
+    if (!drawer) return;
+
+    if (modeEl) {
+      modeEl.textContent = data.defaultMode === 'light' ? 'Plantilla Clara' : 'Plantilla Oscura';
+    }
+    if (bannerEl) {
+      bannerEl.style.background = data.previewBg;
+    }
+    if (nameEl) nameEl.textContent = data.name;
+    if (descEl) descEl.textContent = data.tagline || data.description;
+    if (noteEl) {
+      noteEl.textContent = data.styleNote;
+      noteEl.style.display = data.styleNote ? 'block' : 'none';
+    }
+
+    if (sw1) sw1.style.background = data.accent;
+    if (sw2) sw2.style.background = data.accent2;
+    if (sw3) sw3.style.background = data.accent3;
+    if (sw1Hex) sw1Hex.textContent = data.accent;
+    if (sw2Hex) sw2Hex.textContent = data.accent2;
+    if (sw3Hex) sw3Hex.textContent = data.accent3;
+
+    if (tagsEl) {
+      while (tagsEl.firstChild) tagsEl.removeChild(tagsEl.firstChild);
+      for (const label of data.bestFor) {
+        const chip = document.createElement('span');
+        chip.className = 'model-drawer__tag';
+        chip.textContent = label;
+        tagsEl.appendChild(chip);
+      }
+    }
+
+    if (demoLink) demoLink.href = `/demo/${data.id}`;
+    if (quoteLink) quoteLink.href = `/solicitar?modelo=${encodeURIComponent(data.id)}`;
+
+    drawer.showModal();
+  }
+
+  tiles.forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const raw = tile.dataset.modelPayload;
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw) as ModelPayload;
+        openModelDrawer(data);
+      } catch {
+        // Ignorar JSON inválido
+      }
+    });
+  });
+
+  closeBtn?.addEventListener('click', () => drawer?.close());
+
+  drawer?.addEventListener('click', (e) => {
+    if (e.target === drawer) {
+      drawer.close();
+    }
   });
 </script>
