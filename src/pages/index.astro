@@ -60,7 +60,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
       <div class="deck-stage" id="deck-stage">
         {TEMPLATES.map((tpl, idx) => (
           <a
-            class={`deck-card ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'}`}
+            class={`deck-card ${tpl.defaultMode === 'light' ? 'deck-card--light' : 'deck-card--dark'} ${tpl.id === 'rose-velvet' ? 'deck-card--bloom' : ''}`}
             href={`/demo/${tpl.id}`}
             data-index={idx}
             data-pos={idx === 0 ? '0' : idx === 1 ? '1' : idx === 2 ? '2' : 'hidden'}
