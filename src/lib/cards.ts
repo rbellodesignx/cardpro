@@ -203,6 +203,7 @@ export interface CardBooking {
 }
 
 export interface CardVCard {
+  plan?: string;
   phone?: string;
   email?: string;
   organization?: string;

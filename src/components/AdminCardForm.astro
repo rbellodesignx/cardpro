@@ -6,6 +6,7 @@ import {
   type CardRecord,
   type CardServiceItem,
 } from '../lib/cards';
+import { PRICING_PLANS } from '../lib/site-data';
 
 interface Props {
   card?: CardRecord | CardInput;
@@ -13,11 +14,14 @@ interface Props {
   error?: string;
   requestId?: number | null;
   autoSyncColors?: boolean;
+  initialPlan?: string;
 }
 
-const { card, submitLabel, error, requestId, autoSyncColors } = Astro.props;
+const { card, submitLabel, error, requestId, autoSyncColors, initialPlan } = Astro.props;
 const isNew = !card;
 const shouldAutoSyncColors = autoSyncColors ?? isNew;
+const activePlan = initialPlan || card?.vcard.plan || 'pro';
+const visibleAdminPlans = PRICING_PLANS.filter((p) => !p.hidden || p.id === activePlan);
 
 const DEFAULT_DEMO_SCHEDULE = 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno';
 
@@ -118,6 +122,47 @@ const templateThemesJson = JSON.stringify(
   {requestId && requestId > 0 && (
     <input type="hidden" name="requestId" value={String(requestId)} />
   )}
+
+  <div class="plan-gate-bar" id="plan-gate-bar">
+    <div class="plan-gate-bar__top">
+      <div class="plan-gate-bar__title">
+        <strong>Tipo de compra / Plan de la tarjeta</strong>
+        <span>Al elegir <em>VUC Start</em> se bloquean automáticamente las funciones exclusivas de Pro+.</span>
+      </div>
+
+      <div class="plan-gate-pills" role="group" aria-label="Seleccionar plan de la tarjeta">
+        <input type="hidden" id="cardPlan" name="cardPlan" value={activePlan} />
+        {visibleAdminPlans.map((p) => (
+          <button
+            type="button"
+            class={`plan-pill-btn ${p.id === 'start' ? 'plan-pill-btn--start' : ''} ${activePlan === p.id ? 'active' : ''}`}
+            data-select-plan={p.id}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div
+      class={`plan-gate-status ${activePlan === 'start' ? 'plan-gate-status--limited' : ''}`}
+      id="plan-gate-status"
+    >
+      <span id="plan-gate-status-text">
+        {activePlan === 'start'
+          ? 'Modo VUC Start: Horario, Reserva, Servicios, Transferencia y Enviar datos están bloqueados y no se mostrarán en la tarjeta pública.'
+          : 'Modo Pro+ activo: todas las secciones y herramientas están desbloqueadas.'}
+      </span>
+      <button
+        type="button"
+        class="btn btn--sm"
+        id="upgrade-to-pro-btn"
+        style={activePlan === 'start' ? '' : 'display:none;'}
+      >
+        Desbloquear todo (Pro)
+      </button>
+    </div>
+  </div>
 
   <div class="form-grid">
     <div class="field">
@@ -232,8 +277,11 @@ const templateThemesJson = JSON.stringify(
       />
     </div>
 
-    <div class="field">
-      <label for="schedule">Horario o Disponibilidad (borra el texto si no deseas mostrarlo)</label>
+    <div class={`field ${activePlan === 'start' ? 'is-plan-locked' : ''}`} data-pro-only>
+      <label for="schedule">
+        Horario o Disponibilidad (borra el texto si no deseas mostrarlo)
+        <span class="pro-lock-badge">Solo Pro+</span>
+      </label>
       <input
         id="schedule"
         name="schedule"
@@ -243,8 +291,11 @@ const templateThemesJson = JSON.stringify(
       />
     </div>
 
-    <div class="field">
-      <label for="booking_url">Link Agendar Hora / Reserva (opcional)</label>
+    <div class={`field ${activePlan === 'start' ? 'is-plan-locked' : ''}`} data-pro-only>
+      <label for="booking_url">
+        Link Agendar Hora / Reserva (opcional)
+        <span class="pro-lock-badge">Solo Pro+</span>
+      </label>
       <input
         id="booking_url"
         name="booking_url"
@@ -254,8 +305,11 @@ const templateThemesJson = JSON.stringify(
       />
     </div>
 
-    <div class="field field--full">
-      <label for="booking_label">Texto del botón Agendar (si ingresaste link arriba)</label>
+    <div class={`field field--full ${activePlan === 'start' ? 'is-plan-locked' : ''}`} data-pro-only>
+      <label for="booking_label">
+        Texto del botón Agendar (si ingresaste link arriba)
+        <span class="pro-lock-badge">Solo Pro+</span>
+      </label>
       <input
         id="booking_label"
         name="booking_label"
@@ -316,8 +370,12 @@ const templateThemesJson = JSON.stringify(
     <button type="button" class="btn btn--sm" id="add-contact-btn">+ Agregar contacto</button>
   </div>
 
-  <div class="form-section">
-    <h2>Servicios / Catálogo Resumido (Modal Opcional)</h2>
+  <div class={`form-section ${activePlan === 'start' ? 'is-plan-locked' : ''}`} id="section-services" data-pro-only>
+    <h2>
+      Servicios / Catálogo Resumido (Modal Opcional)
+      <span class="pro-lock-badge">Solo Pro+</span>
+    </h2>
+    <div class="plan-lock-body">
     <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
       Viene precargado con la estructura del demo para que solo edites los nombres según el cliente (si quitas todas las filas, el botón de servicios se oculta).
     </p>
@@ -387,6 +445,7 @@ const templateThemesJson = JSON.stringify(
       ))}
     </div>
     <button type="button" class="btn btn--sm" id="add-service-btn">+ Agregar servicio</button>
+    </div>
   </div>
 
   <div class="form-section">
@@ -456,8 +515,12 @@ const templateThemesJson = JSON.stringify(
     </div>
   </div>
 
-  <div class="form-section">
-    <h2>Datos de Transferencia Bancaria (Opcional)</h2>
+  <div class={`form-section ${activePlan === 'start' ? 'is-plan-locked' : ''}`} id="section-bank" data-pro-only>
+    <h2>
+      Datos de Transferencia Bancaria (Opcional)
+      <span class="pro-lock-badge">Solo Pro+</span>
+    </h2>
+    <div class="plan-lock-body">
     <p style="margin:-6px 0 12px; font-size:12px; color:var(--muted);">
       El Titular y el Correo se toman de arriba automáticamente, pero la pestaña de transferencia solo se activará si ingresas el RUT o Número de Cuenta.
     </p>
@@ -535,6 +598,7 @@ const templateThemesJson = JSON.stringify(
         />
       </div>
     </div>
+    </div>
   </div>
 
   <div class="form-section">
@@ -557,9 +621,14 @@ const templateThemesJson = JSON.stringify(
 
   <div class="form-section" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
     <div style="display:flex; flex-direction:column; gap:8px;">
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
+      <label
+        class={`checkbox-lock ${activePlan === 'start' ? 'is-plan-locked' : ''}`}
+        data-pro-only
+        style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;"
+      >
         <input type="checkbox" name="leadExchange" checked={leadExchangeChecked} />
         <span>Activar botón "Enviar datos" (captura de prospectos a WhatsApp/Email)</span>
+        <span class="pro-lock-badge">Solo Pro+</span>
       </label>
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px;">
         <input type="checkbox" name="isActive" checked={card ? card.isActive : true} />
@@ -1092,6 +1161,81 @@ const templateThemesJson = JSON.stringify(
     }
     formEl.submit();
   });
+
+  // === Bloqueo dinámico de funciones según tipo de compra / plan ===
+  const cardPlanInput = document.getElementById('cardPlan') as HTMLInputElement | null;
+  const planPillButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-select-plan]')
+  );
+  const planGateStatus = document.getElementById('plan-gate-status');
+  const planGateStatusText = document.getElementById('plan-gate-status-text');
+  const upgradeToProBtn = document.getElementById('upgrade-to-pro-btn') as HTMLButtonElement | null;
+  const proOnlyBlocks = Array.from(document.querySelectorAll<HTMLElement>('[data-pro-only]'));
+  const subPlanSelect = document.getElementById('sub_plan') as HTMLSelectElement | null;
+
+  const PLAN_LABELS: Record<string, string> = {
+    start: 'VUC Start',
+    pro: 'VUC Pro',
+    duo: 'Pack Dúo (2 Tarjetas)',
+    comercio: 'VUC Local & Reseñas',
+    empresas: 'VUC Empresas',
+  };
+
+  function applyCardPlanState(nextPlan: string, syncSubPanel = true) {
+    const isStart = nextPlan === 'start';
+    if (cardPlanInput) cardPlanInput.value = nextPlan;
+
+    planPillButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.selectPlan === nextPlan);
+    });
+
+    proOnlyBlocks.forEach((el) => {
+      el.classList.toggle('is-plan-locked', isStart);
+      if (isStart) {
+        el.setAttribute('aria-disabled', 'true');
+        el.toggleAttribute('inert', true);
+      } else {
+        el.removeAttribute('aria-disabled');
+        el.toggleAttribute('inert', false);
+      }
+    });
+
+    if (planGateStatus && planGateStatusText) {
+      planGateStatus.classList.toggle('plan-gate-status--limited', isStart);
+      if (isStart) {
+        planGateStatusText.textContent =
+          'Modo VUC Start: Horario, Reserva, Servicios, Transferencia y Enviar datos están bloqueados y no se mostrarán en la tarjeta pública.';
+      } else {
+        const label = PLAN_LABELS[nextPlan] || 'VUC Pro';
+        planGateStatusText.textContent = `Modo ${label}: todas las secciones y herramientas están desbloqueadas.`;
+      }
+    }
+
+    if (upgradeToProBtn) {
+      upgradeToProBtn.style.display = isStart ? '' : 'none';
+    }
+
+    if (syncSubPanel && subPlanSelect && Array.from(subPlanSelect.options).some((o) => o.value === nextPlan)) {
+      subPlanSelect.value = nextPlan;
+    }
+  }
+
+  planPillButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const selected = btn.dataset.selectPlan || 'pro';
+      applyCardPlanState(selected, true);
+    });
+  });
+
+  upgradeToProBtn?.addEventListener('click', () => {
+    applyCardPlanState('pro', true);
+  });
+
+  subPlanSelect?.addEventListener('change', () => {
+    applyCardPlanState(subPlanSelect.value, false);
+  });
+
+  applyCardPlanState(cardPlanInput?.value || 'pro', false);
 
   // Render inicial de vista previa OG
   scheduleOgPreview();

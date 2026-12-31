@@ -180,7 +180,12 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
       </div>
     </div>
 
-    <AdminCardForm card={formCard} submitLabel="Guardar Cambios" error={error} />
+    <AdminCardForm
+      card={formCard}
+      submitLabel="Guardar Cambios"
+      error={error}
+      initialPlan={formCard.vcard.plan || sub?.plan || 'pro'}
+    />
 
     <section class="panel" id="suscripcion" style="margin-top:22px;">
       <div class="section-bar">

@@ -153,14 +153,19 @@ export function parseCardForm(form: FormData): CardInput {
     });
   }
 
+  const rawPlan = str(form, 'cardPlan', 'pro');
+  const validPlanIds = ['start', 'pro', 'duo', 'comercio', 'empresas'];
+  const plan = validPlanIds.includes(rawPlan) ? rawPlan : 'pro';
+  const isStartPlan = plan === 'start';
+
   const avatarShape: AvatarShape =
     str(form, 'avatarShape') === 'square' ? 'square' : 'circle';
-  const schedule = capitalizeSentence(str(form, 'schedule'));
-  const bookingLabel = capitalizeSentence(str(form, 'booking_label'));
-  const bookingUrlRaw = str(form, 'booking_url');
+  const schedule = isStartPlan ? '' : capitalizeSentence(str(form, 'schedule'));
+  const bookingLabel = isStartPlan ? '' : capitalizeSentence(str(form, 'booking_label'));
+  const bookingUrlRaw = isStartPlan ? '' : str(form, 'booking_url');
   const bookingUrl = bookingUrlRaw ? sanitizeUrl(bookingUrlRaw) : '';
-  const hasBooking = Boolean(bookingUrl);
-  const leadExchange = form.get('leadExchange') === 'on';
+  const hasBooking = !isStartPlan && Boolean(bookingUrl);
+  const leadExchange = isStartPlan ? false : form.get('leadExchange') === 'on';
 
   const vcardOrg = capitalizeWords(str(form, 'vcard_org')) || company || undefined;
   const vcardTitle = capitalizeWords(str(form, 'vcard_title')) || role || undefined;
@@ -174,7 +179,7 @@ export function parseCardForm(form: FormData): CardInput {
   const bankNumber = str(form, 'bank_number');
   const bankEmail = str(form, 'bank_email');
 
-  const hasBank = Boolean(bankRut || bankNumber);
+  const hasBank = !isStartPlan && Boolean(bankRut || bankNumber);
 
   const servicesButtonLabel = capitalizeSentence(str(form, 'services_button_label'));
   const servicesTitle = capitalizeSentence(str(form, 'services_title'));
@@ -184,19 +189,21 @@ export function parseCardForm(form: FormData): CardInput {
   const serviceBadges = form.getAll('service_badge');
 
   const serviceItems: CardServiceItem[] = [];
-  for (let i = 0; i < serviceNames.length; i++) {
-    const name = capitalizeSentence(String(serviceNames[i] ?? '').trim());
-    const icon = String(serviceIcons[i] ?? 'fa-briefcase').trim() || 'fa-briefcase';
-    const badge = String(serviceBadges[i] ?? '').trim();
-    if (!name) continue;
-    serviceItems.push({
-      name,
-      icon,
-      badge: badge || undefined,
-    });
+  if (!isStartPlan) {
+    for (let i = 0; i < serviceNames.length; i++) {
+      const name = capitalizeSentence(String(serviceNames[i] ?? '').trim());
+      const icon = String(serviceIcons[i] ?? 'fa-briefcase').trim() || 'fa-briefcase';
+      const badge = String(serviceBadges[i] ?? '').trim();
+      if (!name) continue;
+      serviceItems.push({
+        name,
+        icon,
+        badge: badge || undefined,
+      });
+    }
   }
 
-  const hasServices = serviceItems.length > 0;
+  const hasServices = !isStartPlan && serviceItems.length > 0;
 
   return {
     slug: str(form, 'slug'),
@@ -217,6 +224,7 @@ export function parseCardForm(form: FormData): CardInput {
     contacts,
     socials,
     vcard: {
+      plan,
       phone: str(form, 'vcard_phone') || undefined,
       email: str(form, 'vcard_email') || undefined,
       organization: vcardOrg,

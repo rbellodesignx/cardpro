@@ -180,14 +180,15 @@ if (Astro.request.method === 'POST') {
           const reqRecord = await getCardRequestById(db, requestId);
           if (reqRecord) {
             await updateCardRequestStatus(db, requestId, 'completada');
-            const planMeta = PRICING_PLANS.find((p) => p.id === reqRecord.plan);
+            const effectivePlan = input.vcard.plan || reqRecord.plan || 'pro';
+            const planMeta = PRICING_PLANS.find((p) => p.id === effectivePlan);
             const isOneTime = /\[Modalidad:\s*Pago\s+[uú]nico\]/i.test(reqRecord.notes ?? '');
             const todayIso = new Date().toISOString().slice(0, 10);
             const nextYear = new Date();
             nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
             await upsertSubscription(db, {
               cardId: newId,
-              plan: reqRecord.plan || 'pro',
+              plan: effectivePlan,
               status: 'pendiente',
               billingCycle: isOneTime ? 'unico' : 'anual',
               amountClp: isOneTime
@@ -285,6 +286,7 @@ const submitText = linkedRequest
       error={error}
       requestId={linkedRequest?.id ?? null}
       autoSyncColors={Boolean(duplicateSource || linkedRequest)}
+      initialPlan={linkedRequest?.plan || duplicateSource?.vcard.plan || draftCard?.vcard.plan || 'pro'}
     />
   </div>
 </AdminLayout>
