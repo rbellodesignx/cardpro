@@ -93,6 +93,7 @@ const subStatusLabel: Record<string, string> = {
   cortesia: 'Cortesía',
 };
 
+const recentCards = cards.slice(0, 5);
 const totalWaAndQuotes30 = globalStats.last30.waClicks + globalStats.last30.serviceQuotes;
 const hasAlerts =
   pendingRequests > 0 || revenue.overdueCount > 0 || revenue.expiringSoonCount > 0;
@@ -106,11 +107,9 @@ const hasAlerts =
         <p>Resumen de tarjetas, clientes, suscripciones y analítica anónima (sin cookies ni IPs).</p>
       </div>
       <div class="admin-actions" style="flex-wrap: wrap;">
-        <button type="button" class="btn btn--sm" id="regen-all-og-btn">
-          {missingOgCount > 0
-            ? `Generar vistas WhatsApp (${missingOgCount})`
-            : 'Regenerar vistas WhatsApp'}
-        </button>
+        <a class="btn btn--sm" href="/admin/tarjetas">
+          Ver todas las tarjetas ({cards.length})
+        </a>
         <a class="btn btn--primary btn--sm" href="/admin/new">+ Nueva Tarjeta</a>
       </div>
     </div>
@@ -136,17 +135,17 @@ const hasAlerts =
     )}
 
     <section class="kpi-grid" aria-label="Indicadores clave">
-      <div class="kpi-card">
+      <a class="kpi-card kpi-card-link" href="/admin/tarjetas">
         <span class="kpi-card__label">Tarjetas activas</span>
         <span class="kpi-card__value">{activeCardsCount}</span>
-        <span class="kpi-card__sub">de {cards.length} creadas</span>
-      </div>
+        <span class="kpi-card__sub">de {cards.length} creadas →</span>
+      </a>
 
-      <div class={`kpi-card ${pendingRequests > 0 ? 'kpi-card--accent' : ''}`}>
+      <a class={`kpi-card kpi-card-link ${pendingRequests > 0 ? 'kpi-card--accent' : ''}`} href="/admin/solicitudes">
         <span class="kpi-card__label">Solicitudes</span>
         <span class="kpi-card__value">{pendingRequests}</span>
-        <span class="kpi-card__sub">pendientes / en proceso</span>
-      </div>
+        <span class="kpi-card__sub">pendientes / en proceso →</span>
+      </a>
 
       <div class="kpi-card">
         <span class="kpi-card__label">Visitas (30 días)</span>
@@ -245,21 +244,27 @@ const hasAlerts =
     ></div>
 
     <div class="section-bar">
-      <h2>Tarjetas creadas ({cards.length})</h2>
-      <span style="font-size:12px; color:var(--muted);">
-        Clientes registrados: {clients.length} · Pagadas: {revenue.paidCount} · Pendientes: {revenue.pendingCount}
-      </span>
+      <h2>Últimas tarjetas creadas ({recentCards.length} de {cards.length})</h2>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+        <span style="font-size:12px; color:var(--muted);">
+          Clientes: {clients.length} · Pagadas: {revenue.paidCount} · Pendientes: {revenue.pendingCount}
+          {missingOgCount > 0 ? ` · Sin OG: ${missingOgCount}` : ''}
+        </span>
+        <a class="btn btn--sm" href="/admin/tarjetas">
+          Buscar, filtrar y ordenar todas →
+        </a>
+      </div>
     </div>
 
     <div class="cards-grid">
-      {cards.length === 0 ? (
+      {recentCards.length === 0 ? (
         <div class="panel">
           <p style="margin:0; color: var(--muted);">
             Aún no hay tarjetas creadas en VUC.cl. Crea la primera haciendo clic en "+ Nueva Tarjeta".
           </p>
         </div>
       ) : (
-        cards.map((card) => {
+        recentCards.map((card) => {
           const hasOg = ogReadyIds.has(card.id);
           const stats = cardStatsMap.get(card.id) ?? {
             views: 0,

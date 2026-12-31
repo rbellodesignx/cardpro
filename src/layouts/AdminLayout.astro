@@ -1,7 +1,14 @@
 ---
 import '../styles/admin.css';
 
-export type AdminNavKey = 'dashboard' | 'solicitudes' | 'clientes' | 'cupones' | 'config' | 'nueva';
+export type AdminNavKey =
+  | 'dashboard'
+  | 'tarjetas'
+  | 'solicitudes'
+  | 'clientes'
+  | 'cupones'
+  | 'config'
+  | 'nueva';
 
 interface Props {
   title: string;
@@ -43,6 +50,12 @@ const showNav = Boolean(activeNav);
               class={`admin-nav__link ${activeNav === 'dashboard' ? 'active' : ''}`}
             >
               Dashboard
+            </a>
+            <a
+              href="/admin/tarjetas"
+              class={`admin-nav__link ${activeNav === 'tarjetas' ? 'active' : ''}`}
+            >
+              Tarjetas
             </a>
             <a
               href="/admin/solicitudes"

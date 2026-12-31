@@ -1,0 +1,665 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { deleteCardStats, getStatsByCardMap } from '../../lib/analytics';
+import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
+import { deleteCard, getDb, listCards, TEMPLATES, toggleCardActive } from '../../lib/cards';
+import {
+  deleteSubscriptionByCardId,
+  getDaysUntil,
+  listClients,
+  listSubscriptionsMap,
+} from '../../lib/clients';
+import { deleteCardOgImage, listCardOgCardIds } from '../../lib/og-store';
+import { countPendingRequests } from '../../lib/requests';
+import { formatClp, PRICING_PLANS } from '../../lib/site-data';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = getDb(Astro.locals);
+
+if (Astro.request.method === 'POST') {
+  if (!verifySameOrigin(Astro.request)) {
+    return new Response('Solicitud inválida (CSRF)', { status: 403 });
+  }
+
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  const id = Number(form.get('id'));
+
+  if (Number.isFinite(id) && id > 0) {
+    if (action === 'delete') {
+      await deleteCard(db, id);
+      await Promise.all([
+        deleteCardOgImage(db, id),
+        deleteCardStats(db, id),
+        deleteSubscriptionByCardId(db, id),
+      ]);
+    } else if (action === 'toggle') {
+      const nextActive = String(form.get('nextActive')) === '1';
+      await toggleCardActive(db, id, nextActive);
+    }
+  }
+  return Astro.redirect('/admin/tarjetas');
+}
+
+const [cards, ogReadyIds, cardStatsMap, subsMap, clients, pendingRequests] = await Promise.all([
+  listCards(db, false),
+  listCardOgCardIds(db),
+  getStatsByCardMap(db, 30),
+  listSubscriptionsMap(db),
+  listClients(db),
+  countPendingRequests(db),
+]);
+
+const clientMap = new Map(clients.map((cl) => [cl.id, cl]));
+const tplName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
+const planName = (id: string) => PRICING_PLANS.find((p) => p.id === id)?.name ?? id;
+
+const subStatusLabel: Record<string, string> = {
+  pagado: 'Pagado',
+  pendiente: 'Pendiente',
+  vencido: 'Vencido',
+  cortesia: 'Cortesía',
+};
+
+function formatDateEs(raw: string): string {
+  if (!raw) return '—';
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return raw.slice(0, 10);
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function toTimestampKey(raw: string): string {
+  if (!raw) return '0000-00-00 00:00:00';
+  return raw.replace('T', ' ').slice(0, 19);
+}
+
+const missingOgCount = cards.filter((c) => !ogReadyIds.has(c.id)).length;
+const activeCount = cards.filter((c) => c.isActive).length;
+const pausedCount = cards.length - activeCount;
+const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) === 'gratis').length;
+---
+
+<AdminLayout title="Tarjetas Creadas" activeNav="tarjetas" pendingCount={pendingRequests}>
+  <div class="admin-shell admin-shell--wide">
+    <div class="page-head">
+      <div>
+        <h1>Tarjetas creadas ({cards.length})</h1>
+        <p>
+          {activeCount} activas · {pausedCount} pausadas · {freeCount} gratis/cortesía. Busca, filtra y ordena todas las tarjetas publicadas.
+        </p>
+      </div>
+      <div class="admin-actions" style="flex-wrap: wrap;">
+        <button type="button" class="btn btn--sm" id="export-csv-btn">
+          Exportar CSV
+        </button>
+        <button type="button" class="btn btn--sm" id="regen-all-og-btn">
+          {missingOgCount > 0
+            ? `Generar OG WhatsApp (${missingOgCount})`
+            : 'Regenerar OG WhatsApp'}
+        </button>
+        <a class="btn btn--primary btn--sm" href="/admin/new">+ Nueva Tarjeta</a>
+      </div>
+    </div>
+
+    <div id="og-batch-status" class="alert alert--success" style="display:none;"></div>
+
+    <div class="filter-toolbar" aria-label="Filtros y búsqueda de tarjetas">
+      <input
+        type="search"
+        id="filter-search"
+        placeholder="Buscar nombre, enlace, cargo, empresa o cliente..."
+        aria-label="Buscar tarjetas"
+      />
+
+      <select id="filter-active" aria-label="Filtrar por estado de tarjeta">
+        <option value="all">Estado: Todas</option>
+        <option value="active">Activas ({activeCount})</option>
+        <option value="paused">Pausadas ({pausedCount})</option>
+      </select>
+
+      <select id="filter-plan" aria-label="Filtrar por plan">
+        <option value="all">Plan: Todos</option>
+        {PRICING_PLANS.map((p) => (
+          <option value={p.id}>{p.name}</option>
+        ))}
+        <option value="sin_plan">Sin plan</option>
+      </select>
+
+      <select id="filter-payment" aria-label="Filtrar por estado de pago">
+        <option value="all">Pago: Todos</option>
+        <option value="pagado">Pagado</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="vencido">Vencido</option>
+        <option value="cortesia">Cortesía / Gratis</option>
+        <option value="none">Sin suscripción</option>
+      </select>
+
+      <select id="sort-by" aria-label="Ordenar tarjetas">
+        <option value="created_desc">Orden: Más recientes</option>
+        <option value="created_asc">Orden: Más antiguas</option>
+        <option value="updated_desc">Orden: Última edición</option>
+        <option value="name_asc">Orden: Nombre A → Z</option>
+        <option value="name_desc">Orden: Nombre Z → A</option>
+        <option value="views_desc">Orden: Más vistas (30d)</option>
+        <option value="renewal_asc">Orden: Renovación próxima</option>
+      </select>
+    </div>
+
+    <div class="toolbar-meta">
+      <span id="results-count">Mostrando {cards.length} de {cards.length} tarjetas</span>
+      <button type="button" class="btn btn--xs" id="clear-filters-btn" style="display:none;">
+        Limpiar filtros
+      </button>
+    </div>
+
+    {cards.length === 0 ? (
+      <div class="panel">
+        <p style="margin:0; color: var(--muted);">
+          Aún no hay tarjetas creadas en VUC.cl. Crea la primera haciendo clic en "+ Nueva Tarjeta".
+        </p>
+      </div>
+    ) : (
+      <div class="table-panel">
+        <div class="table-wrap">
+          <table class="cards-table" id="cards-table">
+            <thead>
+              <tr>
+                <th>Tarjeta</th>
+                <th>Cliente</th>
+                <th>Plan y Pago</th>
+                <th>Estado</th>
+                <th>Fechas</th>
+                <th>Uso (30d)</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="cards-tbody">
+              {cards.map((card) => {
+                const hasOg = ogReadyIds.has(card.id);
+                const stats = cardStatsMap.get(card.id) ?? {
+                  views: 0,
+                  vcardDownloads: 0,
+                  waClicks: 0,
+                  qrOpens: 0,
+                  bankOpens: 0,
+                  serviceQuotes: 0,
+                  leadSubmits: 0,
+                  totalInteractions: 0,
+                };
+                const sub = subsMap.get(card.id);
+                const linkedClient = sub?.clientId ? clientMap.get(sub.clientId) : undefined;
+                const effectivePlanId = sub?.plan || card.vcard.plan || '';
+                const effectivePlanLabel = effectivePlanId ? planName(effectivePlanId) : 'Sin plan';
+                const daysLeft =
+                  sub?.billingCycle === 'anual' && sub.renewalDate ? getDaysUntil(sub.renewalDate) : null;
+
+                const paymentKey = sub?.status ?? 'none';
+                const renewalSort =
+                  sub?.billingCycle === 'anual' && sub.renewalDate ? sub.renewalDate : '9999-12-31';
+
+                const fullName = `${card.firstName} ${card.lastName}`.trim();
+                const searchBlob = [
+                  fullName,
+                  card.slug,
+                  card.role,
+                  card.company,
+                  linkedClient?.name ?? '',
+                  linkedClient?.rut ?? '',
+                  effectivePlanLabel,
+                  tplName(card.template),
+                ]
+                  .join(' ')
+                  .toLowerCase();
+
+                const ogMetaPayload = JSON.stringify({
+                  id: card.id,
+                  slug: card.slug,
+                  template: card.template,
+                  firstName: card.firstName,
+                  lastName: card.lastName,
+                  initials: card.initials,
+                  avatarShape: card.vcard.avatarShape ?? 'circle',
+                  role: card.role,
+                  company: card.company,
+                  bio: card.bio,
+                  accent: card.theme.accent,
+                  accent2: card.theme.accent2,
+                  accent3: card.theme.accent3,
+                });
+
+                return (
+                  <tr
+                    data-card-row
+                    data-og-card={ogMetaPayload}
+                    data-search={searchBlob}
+                    data-active={card.isActive ? 'active' : 'paused'}
+                    data-plan={effectivePlanId || 'sin_plan'}
+                    data-payment={paymentKey}
+                    data-created={toTimestampKey(card.createdAt)}
+                    data-updated={toTimestampKey(card.updatedAt)}
+                    data-name={fullName.toLowerCase()}
+                    data-views={String(stats.views)}
+                    data-renewal={renewalSort}
+                    data-csv-name={fullName}
+                    data-csv-slug={`vuc.cl/${card.slug}`}
+                    data-csv-role={card.role}
+                    data-csv-company={card.company}
+                    data-csv-client={linkedClient?.name ?? 'Sin asignar'}
+                    data-csv-plan={effectivePlanLabel}
+                    data-csv-payment={sub ? (subStatusLabel[sub.status] ?? sub.status) : 'Sin plan'}
+                    data-csv-amount={sub ? String(sub.amountClp) : '0'}
+                    data-csv-status={card.isActive ? 'Activa' : 'Pausada'}
+                    data-csv-created={formatDateEs(card.createdAt)}
+                    data-csv-updated={formatDateEs(card.updatedAt)}
+                    data-csv-renewal={sub?.renewalDate ? formatDateEs(sub.renewalDate) : ''}
+                    data-csv-views={String(stats.views)}
+                    data-csv-vcard={String(stats.vcardDownloads)}
+                    data-csv-wa={String(stats.waClicks + stats.serviceQuotes)}
+                  >
+                    <td>
+                      <div class="cell-card">
+                        <div
+                          class="card-row__avatar"
+                          style={`width:38px; height:38px; font-size:13px; color: ${card.theme.accent2}; overflow: hidden;`}
+                        >
+                          {card.avatarUrl ? (
+                            <img
+                              src={card.avatarUrl}
+                              alt={fullName}
+                              data-og-avatar
+                              style="width:100%; height:100%; object-fit:cover;"
+                            />
+                          ) : (
+                            card.initials
+                          )}
+                        </div>
+                        <div>
+                          <div class="cell-card__title">{fullName}</div>
+                          <div class="cell-card__sub">
+                            vuc.cl/{card.slug} · {tplName(card.template)}
+                          </div>
+                          <div class="cell-card__sub">
+                            {card.role}{card.company ? ` (${card.company})` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>
+                      {linkedClient ? (
+                        <div class="cell-stack">
+                          <strong style="font-size:12.5px;">{linkedClient.name}</strong>
+                          <span style="font-size:11px; color:var(--muted);">
+                            {linkedClient.billingType === 'factura' ? 'Factura' : 'Boleta'}
+                            {linkedClient.rut ? ` · ${linkedClient.rut}` : ''}
+                          </span>
+                        </div>
+                      ) : (
+                        <a
+                          href={`/admin/edit/${card.id}#suscripcion`}
+                          style="font-size:11.5px; color:var(--muted); text-decoration:none;"
+                        >
+                          Sin asignar →
+                        </a>
+                      )}
+                    </td>
+
+                    <td>
+                      <div class="cell-stack">
+                        <span
+                          class={`status-badge ${
+                            effectivePlanId === 'gratis'
+                              ? 'status-badge--gratis'
+                              : sub
+                                ? `status-badge--${sub.status}`
+                                : ''
+                          }`}
+                        >
+                          {effectivePlanLabel}
+                          {sub ? ` · ${subStatusLabel[sub.status] ?? sub.status}` : ''}
+                        </span>
+                        {sub && (
+                          <span style="font-size:11px; color:var(--muted);">
+                            {sub.amountClp === 0 ? 'Cortesía' : formatClp(sub.amountClp)}
+                            {sub.billingCycle === 'anual' ? ' / año' : ' único'}
+                          </span>
+                        )}
+                        {daysLeft !== null && sub?.status !== 'cortesia' && (
+                          <span
+                            class={`pill ${daysLeft < 0 ? 'pill--paused' : ''}`}
+                            style={
+                              daysLeft >= 0 && daysLeft <= 30
+                                ? 'color:#fde68a; border-color:rgba(245,158,11,0.45);'
+                                : undefined
+                            }
+                          >
+                            {daysLeft < 0
+                              ? `Vencida ${Math.abs(daysLeft)}d`
+                              : daysLeft <= 30
+                                ? `Renueva en ${daysLeft}d`
+                                : `Ren. ${formatDateEs(sub?.renewalDate ?? '')}`}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td>
+                      <div class="cell-stack">
+                        <span class={`pill ${card.isActive ? 'pill--active' : 'pill--paused'}`}>
+                          {card.isActive ? 'Activa' : 'Pausada'}
+                        </span>
+                        <span
+                          class={`pill ${hasOg ? 'pill--active' : ''}`}
+                          data-og-badge
+                          title="Imagen personalizada para WhatsApp"
+                        >
+                          {hasOg ? 'OG OK' : 'Sin OG'}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td>
+                      <div class="cell-dates">
+                        <div><span>Creada:</span> {formatDateEs(card.createdAt)}</div>
+                        <div><span>Editada:</span> {formatDateEs(card.updatedAt)}</div>
+                      </div>
+                    </td>
+
+                    <td>
+                      <div class="cell-metrics">
+                        <span class="stat-chip"><strong>{stats.views}</strong> vis</span>
+                        <span class="stat-chip"><strong>{stats.vcardDownloads}</strong> vcf</span>
+                        <span class="stat-chip"><strong>{stats.waClicks + stats.serviceQuotes}</strong> wa</span>
+                        <span class="stat-chip"><strong>{stats.leadSubmits}</strong> leads</span>
+                      </div>
+                    </td>
+
+                    <td>
+                      <div class="cell-actions">
+                        <button
+                          type="button"
+                          class="btn btn--xs copy-slug-btn"
+                          data-slug={card.slug}
+                        >
+                          Copiar
+                        </button>
+                        <a class="btn btn--xs" href={`/${card.slug}`} target="_blank" rel="noopener">
+                          Abrir
+                        </a>
+                        <a class="btn btn--xs" href={`/admin/edit/${card.id}`}>
+                          Editar
+                        </a>
+                        <a
+                          class="btn btn--xs"
+                          href={`/admin/new?duplicate=${card.id}`}
+                          title="Duplicar con todos los datos para otro diseño"
+                        >
+                          Duplicar
+                        </a>
+                        <form method="POST">
+                          <input type="hidden" name="action" value="toggle" />
+                          <input type="hidden" name="id" value={card.id} />
+                          <input type="hidden" name="nextActive" value={card.isActive ? '0' : '1'} />
+                          <button type="submit" class="btn btn--xs">
+                            {card.isActive ? 'Pausar' : 'Activar'}
+                          </button>
+                        </form>
+                        <form
+                          method="POST"
+                          onsubmit="return confirm('¿Eliminar esta tarjeta, sus estadísticas y suscripción permanentemente?');"
+                        >
+                          <input type="hidden" name="action" value="delete" />
+                          <input type="hidden" name="id" value={card.id} />
+                          <button type="submit" class="btn btn--danger btn--xs">Eliminar</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div id="empty-filter-state" style="display:none; padding:28px; text-align:center; color:var(--muted); font-size:13px;">
+          Ninguna tarjeta coincide con los filtros o búsqueda actual.
+        </div>
+      </div>
+    )}
+  </div>
+</AdminLayout>
+
+<script>
+  import { renderCardOgDataUrl, type OgRenderData } from '../../lib/og-renderer';
+
+  const tbody = document.getElementById('cards-tbody');
+  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-card-row]'));
+  const searchInput = document.getElementById('filter-search') as HTMLInputElement | null;
+  const activeSelect = document.getElementById('filter-active') as HTMLSelectElement | null;
+  const planSelect = document.getElementById('filter-plan') as HTMLSelectElement | null;
+  const paymentSelect = document.getElementById('filter-payment') as HTMLSelectElement | null;
+  const sortSelect = document.getElementById('sort-by') as HTMLSelectElement | null;
+  const resultsCount = document.getElementById('results-count');
+  const clearBtn = document.getElementById('clear-filters-btn') as HTMLButtonElement | null;
+  const emptyState = document.getElementById('empty-filter-state');
+
+  function applyFiltersAndSort() {
+    if (!tbody || rows.length === 0) return;
+
+    const query = (searchInput?.value ?? '').trim().toLowerCase();
+    const activeFilter = activeSelect?.value ?? 'all';
+    const planFilter = planSelect?.value ?? 'all';
+    const paymentFilter = paymentSelect?.value ?? 'all';
+    const sortBy = sortSelect?.value ?? 'created_desc';
+
+    const hasFilters =
+      Boolean(query) ||
+      activeFilter !== 'all' ||
+      planFilter !== 'all' ||
+      paymentFilter !== 'all';
+
+    if (clearBtn) {
+      clearBtn.style.display = hasFilters ? '' : 'none';
+    }
+
+    const sorted = [...rows].sort((a, b) => {
+      switch (sortBy) {
+        case 'created_asc':
+          return (a.dataset.created ?? '').localeCompare(b.dataset.created ?? '');
+        case 'updated_desc':
+          return (b.dataset.updated ?? '').localeCompare(a.dataset.updated ?? '');
+        case 'name_asc':
+          return (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '', 'es');
+        case 'name_desc':
+          return (b.dataset.name ?? '').localeCompare(a.dataset.name ?? '', 'es');
+        case 'views_desc':
+          return Number(b.dataset.views ?? 0) - Number(a.dataset.views ?? 0);
+        case 'renewal_asc':
+          return (a.dataset.renewal ?? '9999-12-31').localeCompare(
+            b.dataset.renewal ?? '9999-12-31'
+          );
+        case 'created_desc':
+        default:
+          return (b.dataset.created ?? '').localeCompare(a.dataset.created ?? '');
+      }
+    });
+
+    let visibleCount = 0;
+    for (const row of sorted) {
+      tbody.appendChild(row);
+      const matchQuery = !query || (row.dataset.search ?? '').includes(query);
+      const matchActive = activeFilter === 'all' || row.dataset.active === activeFilter;
+      const matchPlan = planFilter === 'all' || row.dataset.plan === planFilter;
+      const matchPayment = paymentFilter === 'all' || row.dataset.payment === paymentFilter;
+
+      const visible = matchQuery && matchActive && matchPlan && matchPayment;
+      row.style.display = visible ? '' : 'none';
+      if (visible) visibleCount++;
+    }
+
+    if (resultsCount) {
+      resultsCount.textContent = `Mostrando ${visibleCount} de ${rows.length} tarjetas`;
+    }
+    if (emptyState) {
+      emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+  }
+
+  searchInput?.addEventListener('input', applyFiltersAndSort);
+  [activeSelect, planSelect, paymentSelect, sortSelect].forEach((el) => {
+    el?.addEventListener('change', applyFiltersAndSort);
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    if (activeSelect) activeSelect.value = 'all';
+    if (planSelect) planSelect.value = 'all';
+    if (paymentSelect) paymentSelect.value = 'all';
+    if (sortSelect) sortSelect.value = 'created_desc';
+    applyFiltersAndSort();
+  });
+
+  // Copiar link
+  document.querySelectorAll<HTMLButtonElement>('.copy-slug-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const slug = btn.dataset.slug;
+      if (!slug) return;
+      const url = new URL(`/${slug}`, window.location.origin).toString();
+      try {
+        await navigator.clipboard.writeText(url);
+        const prev = btn.textContent;
+        btn.textContent = '¡OK!';
+        window.setTimeout(() => {
+          btn.textContent = prev;
+        }, 1400);
+      } catch {
+        // Ignorar
+      }
+    });
+  });
+
+  // Exportar CSV (solo filas visibles)
+  function csvCell(val: string): string {
+    return `"${val.replace(/"/g, '""')}"`;
+  }
+
+  document.getElementById('export-csv-btn')?.addEventListener('click', () => {
+    const visibleRows = rows.filter((r) => r.style.display !== 'none');
+    if (visibleRows.length === 0) return;
+
+    const headers = [
+      'Nombre',
+      'Enlace',
+      'Cargo',
+      'Empresa',
+      'Cliente',
+      'Plan',
+      'Pago',
+      'Monto CLP',
+      'Estado',
+      'Creada',
+      'Editada',
+      'Renovación',
+      'Visitas 30d',
+      'vCard 30d',
+      'WA/Serv 30d',
+    ];
+
+    const lines = [headers.map(csvCell).join(',')];
+    for (const r of visibleRows) {
+      lines.push(
+        [
+          r.dataset.csvName ?? '',
+          r.dataset.csvSlug ?? '',
+          r.dataset.csvRole ?? '',
+          r.dataset.csvCompany ?? '',
+          r.dataset.csvClient ?? '',
+          r.dataset.csvPlan ?? '',
+          r.dataset.csvPayment ?? '',
+          r.dataset.csvAmount ?? '0',
+          r.dataset.csvStatus ?? '',
+          r.dataset.csvCreated ?? '',
+          r.dataset.csvUpdated ?? '',
+          r.dataset.csvRenewal ?? '',
+          r.dataset.csvViews ?? '0',
+          r.dataset.csvVcard ?? '0',
+          r.dataset.csvWa ?? '0',
+        ]
+          .map(csvCell)
+          .join(',')
+      );
+    }
+
+    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vuc-tarjetas-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Batch OG WhatsApp regeneration
+  const regenBtn = document.getElementById('regen-all-og-btn') as HTMLButtonElement | null;
+  const statusBox = document.getElementById('og-batch-status');
+
+  regenBtn?.addEventListener('click', async () => {
+    if (rows.length === 0) return;
+    regenBtn.disabled = true;
+    const origLabel = regenBtn.textContent ?? '';
+    let okCount = 0;
+    let failCount = 0;
+
+    if (statusBox) {
+      statusBox.style.display = 'block';
+      statusBox.textContent = `Generando vistas previas estilo tarjeta (0 / ${rows.length})...`;
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const raw = row.dataset.ogCard;
+      if (!raw) continue;
+
+      try {
+        const meta = JSON.parse(raw) as OgRenderData & { id: number };
+        const imgEl = row.querySelector<HTMLImageElement>('img[data-og-avatar]');
+        const dataUrl = await renderCardOgDataUrl(meta, imgEl);
+
+        const res = await fetch('/api/og/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cardId: meta.id, imageDataUrl: dataUrl }),
+        });
+
+        if (res.ok) {
+          okCount++;
+          const badge = row.querySelector<HTMLElement>('[data-og-badge]');
+          if (badge) {
+            badge.textContent = 'OG OK';
+            badge.classList.add('pill--active');
+          }
+        } else {
+          failCount++;
+        }
+      } catch {
+        failCount++;
+      }
+
+      if (statusBox) {
+        statusBox.textContent = `Generando vistas previas estilo tarjeta (${i + 1} / ${rows.length})...`;
+      }
+    }
+
+    if (statusBox) {
+      statusBox.textContent =
+        failCount === 0
+          ? `¡Listo! ${okCount} vista(s) previa(s) de WhatsApp actualizadas correctamente.`
+          : `Actualizadas: ${okCount}. Con error: ${failCount}.`;
+    }
+
+    regenBtn.textContent = failCount === 0 ? 'Regenerar OG WhatsApp' : origLabel;
+    regenBtn.disabled = false;
+  });
+</script>
