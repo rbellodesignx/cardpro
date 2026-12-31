@@ -131,6 +131,11 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
         <h1>Clientes, Planes y Renovaciones</h1>
         <p>Control de facturación (boleta/factura SII), vencimientos anuales y clientes asignados a cada tarjeta.</p>
       </div>
+      <div class="admin-actions">
+        <button type="button" class="btn btn--sm" id="export-clients-csv-btn">
+          Exportar CSV
+        </button>
+      </div>
     </div>
 
     {error && <div class="alert">{error}</div>}
@@ -148,9 +153,14 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
         <span class="kpi-card__sub">{revenue.paidCount} tarjeta(s) pagada(s)</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-card__label">ARR Recurrente</span>
-        <span class="kpi-card__value" style="font-size:21px;">{formatClp(revenue.estimatedArrClp)}</span>
-        <span class="kpi-card__sub">planes anuales pagados</span>
+        <span class="kpi-card__label">ARR / MRR</span>
+        <span class="kpi-card__value" style="font-size:20px;">{formatClp(revenue.estimatedArrClp)}</span>
+        <span class="kpi-card__sub">MRR: {formatClp(revenue.mrrClp)}/mes</span>
+      </div>
+      <div class={`kpi-card ${revenue.pendingAmountClp > 0 ? 'kpi-card--accent' : ''}`}>
+        <span class="kpi-card__label">Por cobrar</span>
+        <span class="kpi-card__value" style="font-size:20px;">{formatClp(revenue.pendingAmountClp)}</span>
+        <span class="kpi-card__sub">{revenue.pendingCount} pendiente(s)</span>
       </div>
       <div class={`kpi-card ${revenue.overdueCount > 0 ? 'kpi-card--accent' : ''}`}>
         <span class="kpi-card__label">Por vencer / vencidas</span>
@@ -177,6 +187,20 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
             const daysLeft =
               sub?.billingCycle === 'anual' && sub.renewalDate ? getDaysUntil(sub.renewalDate) : null;
             const isUrgent = daysLeft !== null && daysLeft <= 30 && sub?.status !== 'cortesia';
+            const rawPhone =
+              assignedClient?.phone ||
+              card.contacts.find((c) => c.type === 'whatsapp' || c.type === 'phone')?.value ||
+              card.vcard.phone ||
+              '';
+            const waDigits = rawPhone.replace(/[^\d]/g, '');
+            const reminderText =
+              sub && daysLeft !== null
+                ? `Hola ${assignedClient?.name || card.firstName}, te recordamos que tu tarjeta vuc.cl/${card.slug} (${planName(sub.plan)}) ${daysLeft < 0 ? `venció hace ${Math.abs(daysLeft)} día(s)` : daysLeft === 0 ? 'vence hoy' : `vence en ${daysLeft} día(s)`} (${sub.renewalDate}). Valor renovación: ${formatClp(sub.amountClp)} IVA incl. ¿Deseas renovarla?`
+                : '';
+            const waReminderHref =
+              waDigits && reminderText
+                ? `https://wa.me/${waDigits}?text=${encodeURIComponent(reminderText)}`
+                : '';
 
             return (
               <details class="sub-editor" open={isUrgent}>
@@ -309,7 +333,12 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
                     </div>
                   </div>
 
-                  <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+                  <div style="display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:14px;">
+                    {waReminderHref && isUrgent && (
+                      <a class="btn btn--wa btn--sm" href={waReminderHref} target="_blank" rel="noopener">
+                        Recordar por WhatsApp
+                      </a>
+                    )}
                     <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>Editar tarjeta</a>
                     <button type="submit" class="btn btn--primary btn--sm">Guardar suscripción</button>
                   </div>
@@ -382,7 +411,18 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
           {clients.map((cl) => {
             const linkedCount = cardsCountByClient.get(cl.id) ?? 0;
             return (
-              <details class="sub-editor">
+              <details
+                class="sub-editor"
+                data-client-csv-row
+                data-name={cl.name}
+                data-rut={cl.rut}
+                data-email={cl.email}
+                data-phone={cl.phone}
+                data-type={cl.clientType}
+                data-billing={cl.billingType}
+                data-cards={String(linkedCount)}
+                data-notes={cl.notes}
+              >
                 <summary>
                   <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
                     <strong>{cl.name}</strong>
@@ -458,3 +498,42 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
     </section>
   </div>
 </AdminLayout>
+
+<script>
+  function csvCell(val: string): string {
+    return `"${val.replace(/"/g, '""')}"`;
+  }
+
+  document.getElementById('export-clients-csv-btn')?.addEventListener('click', () => {
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-client-csv-row]'));
+    if (items.length === 0) return;
+
+    const headers = ['Nombre / Razón Social', 'RUT', 'Correo', 'Teléfono', 'Tipo', 'Documento', 'Tarjetas', 'Notas'];
+    const lines = [headers.map(csvCell).join(',')];
+
+    for (const el of items) {
+      lines.push(
+        [
+          el.dataset.name ?? '',
+          el.dataset.rut ?? '',
+          el.dataset.email ?? '',
+          el.dataset.phone ?? '',
+          el.dataset.type ?? '',
+          el.dataset.billing ?? '',
+          el.dataset.cards ?? '0',
+          el.dataset.notes ?? '',
+        ]
+          .map(csvCell)
+          .join(',')
+      );
+    }
+
+    const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vuc-clientes-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+</script>

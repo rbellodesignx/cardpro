@@ -7,6 +7,13 @@ import {
   verifyPassword,
   verifySameOrigin,
 } from '../../lib/auth';
+import { getDb } from '../../lib/cards';
+import {
+  checkLoginLock,
+  clearLoginAttempts,
+  getLoginClientKey,
+  recordFailedLogin,
+} from '../../lib/login-guard';
 
 if (await isAuthenticated(Astro.request, Astro.locals)) {
   return Astro.redirect('/admin');
@@ -24,25 +31,38 @@ if (Astro.request.method === 'POST') {
       'El Worker aún no detecta ADMIN_PASSWORD. Agrégala en Cloudflare → Workers & Pages → cardpro → Settings → Variables and Secrets.';
     Astro.response.status = 500;
   } else {
-    const form = await Astro.request.formData();
-    const password = String(form.get('password') ?? '');
-    if (await verifyPassword(password, Astro.locals)) {
-      const cookie = await createSessionCookie(Astro.request, Astro.locals);
-      if (cookie) {
-        return new Response(null, {
-          status: 302,
-          headers: {
-            Location: '/admin',
-            'Set-Cookie': cookie,
-          },
-        });
-      }
-      error = 'No se pudo generar la sesión de seguridad.';
-      Astro.response.status = 500;
+    const db = getDb(Astro.locals);
+    const clientKey = getLoginClientKey(Astro.request);
+    const lock = await checkLoginLock(db, clientKey);
+
+    if (lock.locked) {
+      error = `Demasiados intentos fallidos. Intenta nuevamente en ${lock.remainingMinutes} min.`;
+      Astro.response.status = 429;
     } else {
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      error = 'Contraseña incorrecta.';
-      Astro.response.status = 401;
+      const form = await Astro.request.formData();
+      const password = String(form.get('password') ?? '');
+      if (await verifyPassword(password, Astro.locals)) {
+        await clearLoginAttempts(db, clientKey);
+        const cookie = await createSessionCookie(Astro.request, Astro.locals);
+        if (cookie) {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              Location: '/admin',
+              'Set-Cookie': cookie,
+            },
+          });
+        }
+        error = 'No se pudo generar la sesión de seguridad.';
+        Astro.response.status = 500;
+      } else {
+        const nextLock = await recordFailedLogin(db, clientKey);
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        error = nextLock.locked
+          ? `Demasiados intentos fallidos. Acceso bloqueado por ${nextLock.remainingMinutes} minutos.`
+          : `Contraseña incorrecta. Te quedan ${nextLock.attemptsLeft} intento(s) antes del bloqueo temporal.`;
+        Astro.response.status = nextLock.locked ? 429 : 401;
+      }
     }
   }
 }

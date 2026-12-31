@@ -54,6 +54,9 @@ export interface CardSubscriptionInput {
 export interface RevenueSummary {
   totalRevenueClp: number;
   estimatedArrClp: number;
+  mrrClp: number;
+  pendingAmountClp: number;
+  overdueAmountClp: number;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
@@ -327,6 +330,9 @@ export function computeRevenueSummary(
   const summary: RevenueSummary = {
     totalRevenueClp: 0,
     estimatedArrClp: 0,
+    mrrClp: 0,
+    pendingAmountClp: 0,
+    overdueAmountClp: 0,
     paidCount: 0,
     pendingCount: 0,
     overdueCount: 0,
@@ -342,8 +348,10 @@ export function computeRevenueSummary(
       }
     } else if (sub.status === 'pendiente') {
       summary.pendingCount++;
+      summary.pendingAmountClp += sub.amountClp;
     } else if (sub.status === 'vencido') {
       summary.overdueCount++;
+      summary.overdueAmountClp += sub.amountClp;
     }
 
     if (sub.billingCycle === 'anual' && sub.renewalDate && sub.status !== 'cortesia') {
@@ -352,9 +360,11 @@ export function computeRevenueSummary(
         summary.expiringSoonCount++;
       } else if (days !== null && days < 0 && sub.status !== 'vencido') {
         summary.overdueCount++;
+        summary.overdueAmountClp += sub.amountClp;
       }
     }
   }
 
+  summary.mrrClp = Math.round(summary.estimatedArrClp / 12);
   return summary;
 }

@@ -35,69 +35,84 @@ const showNav = Boolean(activeNav);
       rel="stylesheet"
     />
   </head>
-  <body>
+  <body class={showNav ? 'admin-has-tabbar' : ''}>
     {showNav && (
-      <header class="admin-nav">
-        <div class="admin-nav__inner">
-          <a class="admin-nav__brand" href="/admin">
-            <span class="admin-nav__logo">VUC<em>.cl</em></span>
-            <span class="admin-nav__tag">Admin</span>
-          </a>
+      <>
+        <header class="admin-nav">
+          <div class="admin-nav__inner">
+            <a class="admin-nav__brand" href="/admin">
+              <span class="admin-nav__logo">VUC<em>.cl</em></span>
+              <span class="admin-nav__tag">Admin</span>
+            </a>
 
-          <nav class="admin-nav__links" aria-label="Navegación administración">
-            <a
-              href="/admin"
-              class={`admin-nav__link ${activeNav === 'dashboard' ? 'active' : ''}`}
-            >
-              Dashboard
-            </a>
-            <a
-              href="/admin/tarjetas"
-              class={`admin-nav__link ${activeNav === 'tarjetas' ? 'active' : ''}`}
-            >
-              Tarjetas
-            </a>
-            <a
-              href="/admin/solicitudes"
-              class={`admin-nav__link ${activeNav === 'solicitudes' ? 'active' : ''}`}
-            >
-              Solicitudes
-              {pendingCount > 0 && <span class="nav-badge">{pendingCount}</span>}
-            </a>
-            <a
-              href="/admin/clientes"
-              class={`admin-nav__link ${activeNav === 'clientes' ? 'active' : ''}`}
-            >
-              Clientes &amp; Planes
-            </a>
-            <a
-              href="/admin/cupones"
-              class={`admin-nav__link ${activeNav === 'cupones' ? 'active' : ''}`}
-            >
-              Cupones
-            </a>
-            <a
-              href="/admin/settings"
-              class={`admin-nav__link ${activeNav === 'config' ? 'active' : ''}`}
-            >
-              Portada &amp; WA
-            </a>
-          </nav>
+            <nav class="admin-nav__links" aria-label="Navegación administración">
+              <a
+                href="/admin"
+                class={`admin-nav__link ${activeNav === 'dashboard' ? 'active' : ''}`}
+              >
+                Dashboard
+              </a>
+              <a
+                href="/admin/tarjetas"
+                class={`admin-nav__link ${activeNav === 'tarjetas' ? 'active' : ''}`}
+              >
+                Tarjetas
+              </a>
+              <a
+                href="/admin/solicitudes"
+                class={`admin-nav__link ${activeNav === 'solicitudes' ? 'active' : ''}`}
+              >
+                Solicitudes
+                {pendingCount > 0 && <span class="nav-badge">{pendingCount}</span>}
+              </a>
+              <a
+                href="/admin/clientes"
+                class={`admin-nav__link ${activeNav === 'clientes' ? 'active' : ''}`}
+              >
+                Clientes &amp; Planes
+              </a>
+              <a
+                href="/admin/cupones"
+                class={`admin-nav__link ${activeNav === 'cupones' ? 'active' : ''}`}
+              >
+                Cupones
+              </a>
+              <a
+                href="/admin/settings"
+                class={`admin-nav__link ${activeNav === 'config' ? 'active' : ''}`}
+              >
+                Portada &amp; WA
+              </a>
+            </nav>
 
-          <div class="admin-nav__utils">
-            <a
-              class={`btn btn--sm ${activeNav === 'nueva' ? 'btn--primary' : 'btn--primary'}`}
-              href="/admin/new"
-            >
-              + Nueva
-            </a>
-            <a class="btn btn--sm" href="/" target="_blank" rel="noopener">Ver Sitio</a>
-            <form method="POST" action="/admin/logout" style="margin:0;">
-              <button type="submit" class="btn btn--sm">Salir</button>
-            </form>
+            <div class="admin-nav__utils">
+              <a class="btn btn--sm btn--primary" href="/admin/new">+ Nueva</a>
+              <a class="btn btn--sm admin-hide-mobile" href="/" target="_blank" rel="noopener">Ver Sitio</a>
+              <form method="POST" action="/admin/logout" style="margin:0;">
+                <button type="submit" class="btn btn--sm">Salir</button>
+              </form>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+
+        <nav class="admin-mobile-tabbar" aria-label="Navegación móvil administración">
+          <a href="/admin" class={activeNav === 'dashboard' ? 'active' : ''}>
+            <span>Inicio</span>
+          </a>
+          <a href="/admin/tarjetas" class={activeNav === 'tarjetas' ? 'active' : ''}>
+            <span>Tarjetas</span>
+          </a>
+          <a href="/admin/solicitudes" class={activeNav === 'solicitudes' ? 'active' : ''}>
+            <span>Pedidos{pendingCount > 0 ? ` (${pendingCount})` : ''}</span>
+          </a>
+          <a href="/admin/clientes" class={activeNav === 'clientes' ? 'active' : ''}>
+            <span>Clientes</span>
+          </a>
+          <a href="/admin/cupones" class={activeNav === 'cupones' ? 'active' : ''}>
+            <span>Cupones</span>
+          </a>
+        </nav>
+      </>
     )}
     <slot />
   </body>

@@ -39,6 +39,8 @@ export interface GlobalStatsSummary {
   today: CardMetrics;
   last7: CardMetrics;
   last30: CardMetrics;
+  period: CardMetrics;
+  periodDays: number | 'all';
   series14: DailySeriesPoint[];
 }
 
@@ -173,11 +175,18 @@ interface RawStatRow {
   lead_submits: number | null;
 }
 
-export async function getGlobalStats(db: D1Database): Promise<GlobalStatsSummary> {
+export async function getGlobalStats(
+  db: D1Database,
+  rangeDays: 7 | 30 | 90 | 'all' = 30
+): Promise<GlobalStatsSummary> {
   const todayStr = getIsoDay(0);
   const start7Str = getIsoDay(-6);
   const start14Str = getIsoDay(-13);
   const start30Str = getIsoDay(-29);
+  const queryStartStr =
+    rangeDays === 'all' ? '1970-01-01' : getIsoDay(-(Math.max(30, rangeDays) - 1));
+  const periodStartStr =
+    rangeDays === 'all' ? '1970-01-01' : getIsoDay(-(rangeDays - 1));
 
   const dailyRows = await withStatsTable(db, async () => {
     const { results } = await db
@@ -196,7 +205,7 @@ export async function getGlobalStats(db: D1Database): Promise<GlobalStatsSummary
         GROUP BY day
         ORDER BY day ASC`
       )
-      .bind(start30Str)
+      .bind(queryStartStr)
       .all<RawStatRow>();
     return results ?? [];
   });
@@ -204,6 +213,7 @@ export async function getGlobalStats(db: D1Database): Promise<GlobalStatsSummary
   const today = emptyMetrics();
   const last7 = emptyMetrics();
   const last30 = emptyMetrics();
+  const period = emptyMetrics();
   const byDay = new Map<string, DailySeriesPoint>();
 
   for (let i = -13; i <= 0; i++) {
@@ -215,7 +225,8 @@ export async function getGlobalStats(db: D1Database): Promise<GlobalStatsSummary
     const day = row.day ?? '';
     const m = sumRowToMetrics(row);
 
-    addInto(last30, m);
+    if (day >= periodStartStr) addInto(period, m);
+    if (day >= start30Str) addInto(last30, m);
     if (day >= start7Str) addInto(last7, m);
     if (day === todayStr) addInto(today, m);
 
@@ -233,6 +244,8 @@ export async function getGlobalStats(db: D1Database): Promise<GlobalStatsSummary
     today,
     last7,
     last30,
+    period,
+    periodDays: rangeDays,
     series14: Array.from(byDay.values()),
   };
 }
@@ -250,9 +263,9 @@ function addInto(target: CardMetrics, src: CardMetrics): void {
 
 export async function getStatsByCardMap(
   db: D1Database,
-  days = 30
+  days: number | 'all' = 30
 ): Promise<Map<number, CardMetrics>> {
-  const startStr = getIsoDay(-(Math.max(1, days) - 1));
+  const startStr = days === 'all' ? '1970-01-01' : getIsoDay(-(Math.max(1, days) - 1));
   const rows = await withStatsTable(db, async () => {
     const { results } = await db
       .prepare(

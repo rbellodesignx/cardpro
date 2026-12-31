@@ -106,7 +106,7 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
 
     <div id="og-batch-status" class="alert alert--success" style="display:none;"></div>
 
-    <div class="filter-toolbar" aria-label="Filtros y búsqueda de tarjetas">
+    <div class="filter-toolbar" style="grid-template-columns: minmax(210px, 1.8fr) repeat(5, minmax(125px, 1fr));" aria-label="Filtros y búsqueda de tarjetas">
       <input
         type="search"
         id="filter-search"
@@ -118,6 +118,13 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
         <option value="all">Estado: Todas</option>
         <option value="active">Activas ({activeCount})</option>
         <option value="paused">Pausadas ({pausedCount})</option>
+      </select>
+
+      <select id="filter-template" aria-label="Filtrar por plantilla visual">
+        <option value="all">Plantilla: Todas</option>
+        {TEMPLATES.map((t) => (
+          <option value={t.id}>{t.name}</option>
+        ))}
       </select>
 
       <select id="filter-plan" aria-label="Filtrar por plan">
@@ -236,6 +243,7 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
                     data-og-card={ogMetaPayload}
                     data-search={searchBlob}
                     data-active={card.isActive ? 'active' : 'paused'}
+                    data-template={card.template}
                     data-plan={effectivePlanId || 'sin_plan'}
                     data-payment={paymentKey}
                     data-created={toTimestampKey(card.createdAt)}
@@ -438,6 +446,7 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
   const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-card-row]'));
   const searchInput = document.getElementById('filter-search') as HTMLInputElement | null;
   const activeSelect = document.getElementById('filter-active') as HTMLSelectElement | null;
+  const templateSelect = document.getElementById('filter-template') as HTMLSelectElement | null;
   const planSelect = document.getElementById('filter-plan') as HTMLSelectElement | null;
   const paymentSelect = document.getElementById('filter-payment') as HTMLSelectElement | null;
   const sortSelect = document.getElementById('sort-by') as HTMLSelectElement | null;
@@ -450,6 +459,7 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
 
     const query = (searchInput?.value ?? '').trim().toLowerCase();
     const activeFilter = activeSelect?.value ?? 'all';
+    const templateFilter = templateSelect?.value ?? 'all';
     const planFilter = planSelect?.value ?? 'all';
     const paymentFilter = paymentSelect?.value ?? 'all';
     const sortBy = sortSelect?.value ?? 'created_desc';
@@ -457,6 +467,7 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
     const hasFilters =
       Boolean(query) ||
       activeFilter !== 'all' ||
+      templateFilter !== 'all' ||
       planFilter !== 'all' ||
       paymentFilter !== 'all';
 
@@ -491,10 +502,11 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
       tbody.appendChild(row);
       const matchQuery = !query || (row.dataset.search ?? '').includes(query);
       const matchActive = activeFilter === 'all' || row.dataset.active === activeFilter;
+      const matchTemplate = templateFilter === 'all' || row.dataset.template === templateFilter;
       const matchPlan = planFilter === 'all' || row.dataset.plan === planFilter;
       const matchPayment = paymentFilter === 'all' || row.dataset.payment === paymentFilter;
 
-      const visible = matchQuery && matchActive && matchPlan && matchPayment;
+      const visible = matchQuery && matchActive && matchTemplate && matchPlan && matchPayment;
       row.style.display = visible ? '' : 'none';
       if (visible) visibleCount++;
     }
@@ -508,13 +520,14 @@ const freeCount = cards.filter((c) => (subsMap.get(c.id)?.plan ?? c.vcard.plan) 
   }
 
   searchInput?.addEventListener('input', applyFiltersAndSort);
-  [activeSelect, planSelect, paymentSelect, sortSelect].forEach((el) => {
+  [activeSelect, templateSelect, planSelect, paymentSelect, sortSelect].forEach((el) => {
     el?.addEventListener('change', applyFiltersAndSort);
   });
 
   clearBtn?.addEventListener('click', () => {
     if (searchInput) searchInput.value = '';
     if (activeSelect) activeSelect.value = 'all';
+    if (templateSelect) templateSelect.value = 'all';
     if (planSelect) planSelect.value = 'all';
     if (paymentSelect) paymentSelect.value = 'all';
     if (sortSelect) sortSelect.value = 'created_desc';
