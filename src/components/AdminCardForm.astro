@@ -12,10 +12,12 @@ interface Props {
   submitLabel: string;
   error?: string;
   requestId?: number | null;
+  autoSyncColors?: boolean;
 }
 
-const { card, submitLabel, error, requestId } = Astro.props;
+const { card, submitLabel, error, requestId, autoSyncColors } = Astro.props;
 const isNew = !card;
+const shouldAutoSyncColors = autoSyncColors ?? isNew;
 
 const DEFAULT_DEMO_SCHEDULE = 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno';
 
@@ -109,6 +111,7 @@ const templateThemesJson = JSON.stringify(
   class="panel"
   id="admin-card-form"
   data-is-new={isNew ? 'true' : 'false'}
+  data-auto-sync-colors={shouldAutoSyncColors ? 'true' : 'false'}
   data-template-themes={templateThemesJson}
 >
   {error && <div class="alert">{error}</div>}
@@ -817,7 +820,7 @@ const templateThemesJson = JSON.stringify(
   });
 
   // Sincronización automática de colores al cambiar de plantilla
-  let colorsManuallyEdited = !isNewCard;
+  let colorsManuallyEdited = formEl?.dataset.autoSyncColors !== 'true';
   [accentInput, accent2Input, accent3Input].forEach((colInput) => {
     colInput?.addEventListener('input', () => {
       colorsManuallyEdited = true;

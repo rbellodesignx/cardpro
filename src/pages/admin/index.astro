@@ -399,6 +399,13 @@ const hasAlerts =
                 <a class="btn btn--sm" href={`/admin/edit/${card.id}`}>
                   Editar
                 </a>
+                <a
+                  class="btn btn--sm"
+                  href={`/admin/new?duplicate=${card.id}`}
+                  title="Duplicar con todos los datos para probar o asignar otro diseño"
+                >
+                  Duplicar
+                </a>
                 <form method="POST">
                   <input type="hidden" name="action" value="toggle" />
                   <input type="hidden" name="id" value={card.id} />

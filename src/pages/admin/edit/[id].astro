@@ -139,6 +139,13 @@ const nextYearIso = nextYearDate.toISOString().slice(0, 10);
         <p>vuc.cl/{existingCard.slug} · Edita los datos de la tarjeta y su suscripción.</p>
       </div>
       <div class="admin-actions">
+        <a
+          class="btn btn--sm"
+          href={`/admin/new?duplicate=${existingCard.id}`}
+          title="Duplicar con todos los datos para crear otra versión o diseño"
+        >
+          Duplicar
+        </a>
         <a class="btn btn--sm" href={`/${existingCard.slug}`} target="_blank" rel="noopener">
           Ver en vivo
         </a>

@@ -4,11 +4,14 @@ import AdminCardForm from '../../components/AdminCardForm.astro';
 import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
 import {
   createCard,
+  getCardById,
   getDb,
   getDynamicBrandYear,
+  suggestDuplicateSlug,
   TEMPLATES,
   validateCardSlug,
   type CardInput,
+  type CardRecord,
   type CardTemplate,
 } from '../../lib/cards';
 import { upsertSubscription } from '../../lib/clients';
@@ -97,15 +100,56 @@ function buildDraftFromRequest(req: CardRequestRecord): CardInput {
   };
 }
 
+function buildDraftFromCard(source: CardRecord, nextSlug: string): CardInput {
+  return {
+    slug: nextSlug,
+    template: source.template,
+    firstName: source.firstName,
+    lastName: source.lastName,
+    initials: source.initials,
+    avatarUrl: source.avatarUrl,
+    role: source.role,
+    company: source.company,
+    bio: source.bio,
+    tags: [...source.tags],
+    theme: { ...source.theme },
+    contacts: source.contacts.map((c) => ({ ...c })),
+    socials: source.socials.map((s) => ({ ...s })),
+    vcard: {
+      ...source.vcard,
+      booking: source.vcard.booking ? { ...source.vcard.booking } : undefined,
+      bank: source.vcard.bank ? { ...source.vcard.bank } : undefined,
+      services: source.vcard.services
+        ? {
+            ...source.vcard.services,
+            items: source.vcard.services.items.map((item) => ({ ...item })),
+          }
+        : undefined,
+    },
+    brandName: source.brandName,
+    brandYear: source.brandYear,
+    isActive: true,
+  };
+}
+
 let error = '';
 let draftCard: CardInput | undefined;
 let linkedRequest: CardRequestRecord | null = null;
+let duplicateSource: CardRecord | null = null;
 
 const queryReqId = Number(Astro.url.searchParams.get('request'));
+const queryDupId = Number(Astro.url.searchParams.get('duplicate'));
+
 if (Number.isFinite(queryReqId) && queryReqId > 0) {
   linkedRequest = await getCardRequestById(db, queryReqId);
   if (linkedRequest && Astro.request.method === 'GET') {
     draftCard = buildDraftFromRequest(linkedRequest);
+  }
+} else if (Number.isFinite(queryDupId) && queryDupId > 0) {
+  duplicateSource = await getCardById(db, queryDupId);
+  if (duplicateSource && Astro.request.method === 'GET') {
+    const suggestedSlug = await suggestDuplicateSlug(db, duplicateSource.slug);
+    draftCard = buildDraftFromCard(duplicateSource, suggestedSlug);
   }
 }
 
@@ -166,16 +210,32 @@ if (Astro.request.method === 'POST') {
 const linkedPlanMeta = linkedRequest
   ? PRICING_PLANS.find((p) => p.id === linkedRequest?.plan)
   : undefined;
+
+const pageTitle = duplicateSource ? 'Duplicar Tarjeta' : 'Nueva Tarjeta';
+const submitText = linkedRequest
+  ? 'Crear Tarjeta y Completar Solicitud'
+  : duplicateSource
+    ? 'Crear Tarjeta Duplicada'
+    : 'Crear Tarjeta';
 ---
 
-<AdminLayout title="Nueva Tarjeta" activeNav="nueva" pendingCount={pendingCount}>
+<AdminLayout title={pageTitle} activeNav="nueva" pendingCount={pendingCount}>
   <div class="admin-shell">
     <div class="page-head">
       <div>
-        <h1>Nueva Tarjeta</h1>
-        <p>Crea y publica una nueva tarjeta digital en VUC.cl con vista previa OG para WhatsApp.</p>
+        <h1>{pageTitle}</h1>
+        <p>
+          {duplicateSource
+            ? 'Todos los datos fueron copiados. Cambia la Plantilla Visual o edita lo que necesites sin afectar la original.'
+            : 'Crea y publica una nueva tarjeta digital en VUC.cl con vista previa OG para WhatsApp.'}
+        </p>
       </div>
       <div class="admin-actions">
+        {duplicateSource && (
+          <a class="btn btn--sm" href={`/admin/edit/${duplicateSource.id}`}>
+            Ver original
+          </a>
+        )}
         <a class="btn btn--sm" href="/admin">Volver al Dashboard</a>
       </div>
     </div>
@@ -199,11 +259,30 @@ const linkedPlanMeta = linkedRequest
       </div>
     )}
 
+    {duplicateSource && (
+      <div class="panel" style="margin-bottom:18px; border-color:rgba(56,189,248,0.42);">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <strong style="color:#7dd3fc; font-size:13.5px;">
+              Copiando datos de {duplicateSource.firstName} {duplicateSource.lastName} (vuc.cl/{duplicateSource.slug})
+            </strong>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">
+              Al cambiar la <strong>Plantilla Visual</strong> los colores y la vista previa de WhatsApp se actualizarán solos. No se duplican cobros ni estadísticas para no afectar el ARR.
+            </div>
+          </div>
+          <a class="btn btn--sm" href={`/${duplicateSource.slug}`} target="_blank" rel="noopener">
+            Abrir original
+          </a>
+        </div>
+      </div>
+    )}
+
     <AdminCardForm
       card={draftCard}
-      submitLabel={linkedRequest ? 'Crear Tarjeta y Completar Solicitud' : 'Crear Tarjeta'}
+      submitLabel={submitText}
       error={error}
       requestId={linkedRequest?.id ?? null}
+      autoSyncColors={Boolean(duplicateSource || linkedRequest)}
     />
   </div>
 </AdminLayout>

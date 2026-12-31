@@ -441,6 +441,22 @@ export async function validateCardSlug(
   return { ok: true, slug };
 }
 
+export async function suggestDuplicateSlug(
+  db: D1Database,
+  sourceSlug: string
+): Promise<string> {
+  const cleaned = normalizeSlug(sourceSlug).replace(/-v\d+$/, '') || 'tarjeta';
+  for (let i = 2; i <= 50; i++) {
+    const suffix = `-v${i}`;
+    const base = cleaned.slice(0, Math.max(2, 60 - suffix.length)).replace(/-+$/, '');
+    const candidate = `${base}${suffix}`;
+    const check = await validateCardSlug(db, candidate);
+    if (check.ok) return check.slug;
+  }
+  const fallbackSuffix = `-${Date.now().toString(36).slice(-4)}`;
+  return `${cleaned.slice(0, Math.max(2, 60 - fallbackSuffix.length))}${fallbackSuffix}`;
+}
+
 export async function listCards(db: D1Database, onlyActive = false): Promise<CardRecord[]> {
   return withCardsTable(db, async () => {
     const sql = onlyActive
