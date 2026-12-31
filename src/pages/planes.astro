@@ -21,7 +21,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 
 <SiteLayout
   title="Planes y Precios (IVA Incl. / Neto) · VUC.cl"
-  description="Conoce los planes Pago Único, VUC Pro Anual, Packs físicos NFC PVC/Metal, Stand para comercios y Plan Empresas con factura electrónica en Chile."
+  description="Conoce los planes 100% digitales de VUC.cl: Pago Único, VUC Pro Anual, Local con Kit QR + Reseñas Google y Plan Empresas con factura electrónica en Chile."
   activeNav="planes"
 >
   <section class="site-container">
@@ -42,7 +42,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
       </div>
     </div>
 
-    <div class="s-grid-3" id="plans-grid">
+    <div class="s-grid-4" id="plans-grid">
       {PRICING_PLANS.map((plan) => (
         <article
           id={plan.id}

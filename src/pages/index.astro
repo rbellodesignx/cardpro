@@ -8,16 +8,14 @@ const db = getDb(Astro.locals);
 const settings = await getSiteSettings(db);
 const whatsappHref = buildWhatsappHref(settings.whatsappNumber, settings.whatsappMessage);
 
-const featuredPlans = PRICING_PLANS.filter((p) =>
-  ['start', 'pro', 'nfc-pvc', 'empresas'].includes(p.id)
-);
+const featuredPlans = PRICING_PLANS;
 const previewFaqs = FAQ_CATEGORIES.slice(0, 2).flatMap((cat) => cat.items.slice(0, 2));
 
 Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 ---
 
 <SiteLayout
-  title="VUC.cl · Tarjetas Digitales Profesionales · QR & NFC en Chile"
+  title="VUC.cl · Tarjetas Digitales Profesionales · QR & Reseñas en Chile"
   description="Tu identidad digital en un toque. Comparte tu contacto, catálogo de servicios cotizable en WhatsApp, redes sociales y datos de transferencia bajo vuc.cl."
   activeNav="inicio"
 >
@@ -25,7 +23,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
     <div class="hero-copy">
       <span class="s-eyebrow">
         <i class="fas fa-bolt" aria-hidden="true"></i>
-        <span>Tarjetas Digitales · QR &amp; NFC</span>
+        <span>Tarjetas Digitales · QR &amp; vCard</span>
       </span>
 
       <h1>
@@ -190,7 +188,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
       <article class="s-panel s-feature-card">
         <span class="s-step-num">01</span>
         <h3>Elige tu modelo y plan</h3>
-        <p>Explora las 6 plantillas en modo claro u oscuro y selecciona formato digital o pack físico NFC.</p>
+        <p>Explora las 6 plantillas en modo claro u oscuro y selecciona el plan digital ideal para ti o tu local.</p>
       </article>
       <article class="s-panel s-feature-card">
         <span class="s-step-num">02</span>
@@ -245,7 +243,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 
     <div style="text-align: center; margin-top: 24px;">
       <a href="/planes" class="s-btn">
-        <span>Comparar todos los planes, packs NFC y dominio propio</span>
+        <span>Comparar planes, kit QR para local y dominio propio</span>
         <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </a>
     </div>

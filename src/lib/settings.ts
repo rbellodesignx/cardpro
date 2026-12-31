@@ -25,8 +25,8 @@ export const DEFAULT_FEATURES: SiteFeature[] = [
   },
   {
     icon: 'fa-qrcode',
-    title: 'QR Dual, NFC y Transferencia',
-    description: 'Comparte tu enlace corto vuc.cl por QR/NFC y entrega tus datos bancarios copiables sin errores.',
+    title: 'QR Dual y Transferencia',
+    description: 'Comparte tu enlace corto vuc.cl por QR o link directo y entrega tus datos bancarios copiables sin errores.',
   },
   {
     icon: 'fa-wand-magic-sparkles',
