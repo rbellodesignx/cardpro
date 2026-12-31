@@ -1009,7 +1009,9 @@ const canLeadExchange =
   const modeToggleBtn = document.getElementById('mode-toggle-btn');
   const isDefaultLight =
     cardRoot?.classList.contains('tpl-minimal-light') ||
-    cardRoot?.classList.contains('tpl-monochrome-ink');
+    cardRoot?.classList.contains('tpl-monochrome-ink') ||
+    cardRoot?.classList.contains('tpl-rose-velvet') ||
+    cardRoot?.classList.contains('tpl-terra-craft');
 
   function isCardLight(): boolean {
     if (!cardRoot) return false;

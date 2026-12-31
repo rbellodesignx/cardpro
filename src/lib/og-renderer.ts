@@ -112,6 +112,52 @@ function getTemplateVisuals(template: string): TemplateVisuals {
         pillBorder: 'rgba(9, 9, 11, 0.18)',
         inkFrame: true,
       };
+    case 'rose-velvet':
+      return {
+        isLight: true,
+        bgStart: '#fff5f7',
+        bgEnd: '#f5dde4',
+        cardStart: '#ffffff',
+        cardEnd: '#fdf2f5',
+        cardBorder: 'rgba(212, 80, 121, 0.28)',
+        fg: '#3b1526',
+        muted: '#7a4b60',
+        avatarBg: '#fce7ee',
+        dividerLine: 'rgba(212, 80, 121, 0.22)',
+        pillBg: 'rgba(212, 80, 121, 0.08)',
+        pillBorder: 'rgba(212, 80, 121, 0.22)',
+      };
+    case 'steel-forge':
+      return {
+        isLight: false,
+        bgStart: '#111216',
+        bgEnd: '#262930',
+        cardStart: '#1d2026',
+        cardEnd: '#14161a',
+        cardBorder: 'rgba(234, 179, 8, 0.35)',
+        fg: '#f4f4f5',
+        muted: '#a1a1aa',
+        avatarBg: '#272a32',
+        dividerLine: 'rgba(234, 179, 8, 0.24)',
+        pillBg: 'rgba(255, 255, 255, 0.06)',
+        pillBorder: 'rgba(234, 179, 8, 0.24)',
+        topBar: true,
+      };
+    case 'terra-craft':
+      return {
+        isLight: true,
+        bgStart: '#f3ece1',
+        bgEnd: '#e1cfba',
+        cardStart: '#faf5ee',
+        cardEnd: '#efe5d6',
+        cardBorder: 'rgba(180, 90, 60, 0.32)',
+        fg: '#331d15',
+        muted: '#6e4f40',
+        avatarBg: '#ebdcc9',
+        dividerLine: 'rgba(180, 90, 60, 0.24)',
+        pillBg: 'rgba(180, 90, 60, 0.09)',
+        pillBorder: 'rgba(180, 90, 60, 0.22)',
+      };
     case 'lumen-dark':
     default:
       return {

@@ -544,6 +544,8 @@ body {
 
 .tpl-minimal-light .btn-exchange,
 .tpl-monochrome-ink .btn-exchange,
+.tpl-rose-velvet .btn-exchange,
+.tpl-terra-craft .btn-exchange,
 .mode-light .btn-exchange {
   background: #faf9f6;
   color: #18181b;
@@ -552,6 +554,8 @@ body {
 
 .tpl-minimal-light .btn-exchange i,
 .tpl-monochrome-ink .btn-exchange i,
+.tpl-rose-velvet .btn-exchange i,
+.tpl-terra-craft .btn-exchange i,
 .mode-light .btn-exchange i {
   color: var(--accent);
 }
@@ -640,6 +644,8 @@ body {
 
 .tpl-minimal-light .services-trigger-btn,
 .tpl-monochrome-ink .services-trigger-btn,
+.tpl-rose-velvet .services-trigger-btn,
+.tpl-terra-craft .services-trigger-btn,
 .mode-light .services-trigger-btn {
   background: linear-gradient(
     135deg,
@@ -651,6 +657,8 @@ body {
 
 .tpl-minimal-light .services-trigger-pill,
 .tpl-monochrome-ink .services-trigger-pill,
+.tpl-rose-velvet .services-trigger-pill,
+.tpl-terra-craft .services-trigger-pill,
 .mode-light .services-trigger-pill {
   color: var(--accent);
 }
@@ -1083,12 +1091,16 @@ body {
 
 .tpl-minimal-light:not(.mode-dark) .mode-icon--sun,
 .tpl-monochrome-ink:not(.mode-dark) .mode-icon--sun,
+.tpl-rose-velvet:not(.mode-dark) .mode-icon--sun,
+.tpl-terra-craft:not(.mode-dark) .mode-icon--sun,
 .mode-light .mode-icon--sun {
   display: none;
 }
 
 .tpl-minimal-light:not(.mode-dark) .mode-icon--moon,
 .tpl-monochrome-ink:not(.mode-dark) .mode-icon--moon,
+.tpl-rose-velvet:not(.mode-dark) .mode-icon--moon,
+.tpl-terra-craft:not(.mode-dark) .mode-icon--moon,
 .mode-light .mode-icon--moon {
   display: block;
 }
@@ -1183,6 +1195,194 @@ body {
   box-shadow: none;
 }
 
+/* === Plantilla 7: Bloom (Rose Velvet — Femenino editorial) === */
+.tpl-rose-velvet {
+  --bg-0: #fff5f7;
+  --bg-1: #ffffff;
+  --bg-2: #f5dde4;
+  --fg: #3b1526;
+  --muted: #7a4b60;
+  --border: rgba(212, 80, 121, 0.18);
+  color: var(--fg);
+}
+
+.tpl-rose-velvet .stage {
+  background:
+    radial-gradient(ellipse at 18% 8%, rgba(231, 164, 181, 0.45), transparent 55%),
+    radial-gradient(ellipse at 85% 92%, rgba(212, 80, 121, 0.16), transparent 55%),
+    linear-gradient(180deg, #fff5f7 0%, #f4dce3 100%);
+}
+
+.tpl-rose-velvet .blobs,
+.tpl-rose-velvet .grain,
+.tpl-rose-velvet .card::after {
+  display: none;
+}
+
+.tpl-rose-velvet .card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #fdf2f6 100%);
+  border: 1px solid rgba(212, 80, 121, 0.24);
+  border-radius: 34px;
+  box-shadow: 0 22px 48px -20px rgba(143, 45, 86, 0.22);
+}
+
+.tpl-rose-velvet .name {
+  background: none;
+  -webkit-text-fill-color: #3b1526;
+  color: #3b1526;
+}
+
+.tpl-rose-velvet .name .italic {
+  color: #b83b66;
+  -webkit-text-fill-color: #b83b66;
+}
+
+.tpl-rose-velvet .bio {
+  color: #6b3f54;
+}
+
+.tpl-rose-velvet .avatar-inner {
+  background: #fce7ee;
+  color: #8f2d56;
+}
+
+.tpl-rose-velvet .tag,
+.tpl-rose-velvet .contact-btn,
+.tpl-rose-velvet .social-btn,
+.tpl-rose-velvet .btn-qr,
+.tpl-rose-velvet .mode-toggle {
+  background: rgba(255, 255, 255, 0.85);
+  color: #3b1526;
+  border-color: rgba(212, 80, 121, 0.2);
+}
+
+.tpl-rose-velvet .btn-primary {
+  background: linear-gradient(135deg, #d45079 0%, #8f2d56 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 26px -12px rgba(143, 45, 86, 0.55);
+}
+
+/* === Plantilla 8: Forge (Steel Forge — Construcción industrial) === */
+.tpl-steel-forge .stage {
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(234, 179, 8, 0.14), transparent 52%),
+    linear-gradient(180deg, #101114 0%, #1d2026 100%);
+}
+
+.tpl-steel-forge .blobs {
+  opacity: 0.35;
+}
+
+.tpl-steel-forge .card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #21242b 0%, #15171c 100%);
+  border: 1px solid rgba(234, 179, 8, 0.32);
+  border-radius: 14px;
+  box-shadow: 0 26px 56px -20px rgba(0, 0, 0, 0.78);
+}
+
+.tpl-steel-forge .card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #eab308 0,
+    #eab308 11px,
+    #18181b 11px,
+    #18181b 22px
+  );
+  z-index: 2;
+}
+
+.tpl-steel-forge .avatar-inner {
+  background: #272a32;
+  color: #facc15;
+}
+
+.tpl-steel-forge .btn-primary {
+  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+  color: #18181b;
+  font-weight: 700;
+  box-shadow: 0 12px 26px -12px rgba(234, 179, 8, 0.5);
+}
+
+.tpl-steel-forge .btn-primary i {
+  color: #18181b;
+}
+
+/* === Plantilla 9: Terra (Terra Craft — Artesanal orgánico) === */
+.tpl-terra-craft {
+  --bg-0: #f3ece1;
+  --bg-1: #faf5ee;
+  --bg-2: #e1cfba;
+  --fg: #331d15;
+  --muted: #6e4f40;
+  --border: rgba(180, 90, 60, 0.22);
+  color: var(--fg);
+}
+
+.tpl-terra-craft .stage {
+  background:
+    radial-gradient(ellipse at 20% 8%, rgba(201, 123, 93, 0.2), transparent 55%),
+    linear-gradient(180deg, #f5efe6 0%, #dfd0bd 100%);
+}
+
+.tpl-terra-craft .blobs,
+.tpl-terra-craft .grain,
+.tpl-terra-craft .card::after {
+  display: none;
+}
+
+.tpl-terra-craft .card {
+  background: linear-gradient(180deg, #fcf8f2 0%, #f1e7d8 100%);
+  border: 1.5px solid rgba(110, 52, 34, 0.34);
+  outline: 1px dashed rgba(180, 90, 60, 0.32);
+  outline-offset: -8px;
+  border-radius: 22px;
+  box-shadow: 0 20px 44px -20px rgba(78, 39, 24, 0.24);
+}
+
+.tpl-terra-craft .name {
+  background: none;
+  -webkit-text-fill-color: #331d15;
+  color: #331d15;
+}
+
+.tpl-terra-craft .name .italic {
+  color: #a34c30;
+  -webkit-text-fill-color: #a34c30;
+}
+
+.tpl-terra-craft .bio {
+  color: #5e4234;
+}
+
+.tpl-terra-craft .avatar-inner {
+  background: #eadbc8;
+  color: #6e3422;
+}
+
+.tpl-terra-craft .tag,
+.tpl-terra-craft .contact-btn,
+.tpl-terra-craft .social-btn,
+.tpl-terra-craft .btn-qr,
+.tpl-terra-craft .mode-toggle {
+  background: rgba(255, 252, 247, 0.8);
+  color: #331d15;
+  border-color: rgba(110, 52, 34, 0.2);
+}
+
+.tpl-terra-craft .btn-primary {
+  background: linear-gradient(135deg, #b45a3c 0%, #6e3422 100%);
+  color: #faf5ee;
+  box-shadow: 0 12px 26px -12px rgba(110, 52, 34, 0.45);
+}
+
 /* === Alternador universal Claro / Oscuro === */
 .mode-light {
   --bg-0: #f4f1ea;
@@ -1250,7 +1450,9 @@ body {
 
 .mode-light .footer .brand,
 .tpl-minimal-light:not(.mode-dark) .footer .brand,
-.tpl-monochrome-ink:not(.mode-dark) .footer .brand {
+.tpl-monochrome-ink:not(.mode-dark) .footer .brand,
+.tpl-rose-velvet:not(.mode-dark) .footer .brand,
+.tpl-terra-craft:not(.mode-dark) .footer .brand {
   background: linear-gradient(115deg, #18181b 0%, var(--accent) 52%, var(--accent-3) 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1934,6 +2136,8 @@ body {
 
 .tpl-minimal-light .demo-bar__home,
 .tpl-monochrome-ink .demo-bar__home,
+.tpl-rose-velvet .demo-bar__home,
+.tpl-terra-craft .demo-bar__home,
 .mode-light .demo-bar__home {
   background: rgba(255, 255, 255, 0.9);
   color: #18181b;
@@ -1985,6 +2189,8 @@ body {
 
 .tpl-minimal-light .demo-switcher__btn,
 .tpl-monochrome-ink .demo-switcher__btn,
+.tpl-rose-velvet .demo-switcher__btn,
+.tpl-terra-craft .demo-switcher__btn,
 .mode-light .demo-switcher__btn {
   background: rgba(255, 255, 255, 0.9);
   color: #18181b;
@@ -2074,6 +2280,8 @@ body {
 
 .tpl-minimal-light .qr-badge,
 .tpl-monochrome-ink .qr-badge,
+.tpl-rose-velvet .qr-badge,
+.tpl-terra-craft .qr-badge,
 .mode-light .qr-badge {
   color: var(--accent);
 }
@@ -2265,6 +2473,8 @@ body {
 
 .tpl-minimal-light .services-clear-btn,
 .tpl-monochrome-ink .services-clear-btn,
+.tpl-rose-velvet .services-clear-btn,
+.tpl-terra-craft .services-clear-btn,
 .mode-light .services-clear-btn {
   color: var(--accent);
 }
@@ -2342,6 +2552,8 @@ body {
 
 .tpl-minimal-light .service-item-card__icon,
 .tpl-monochrome-ink .service-item-card__icon,
+.tpl-rose-velvet .service-item-card__icon,
+.tpl-terra-craft .service-item-card__icon,
 .mode-light .service-item-card__icon {
   color: var(--accent);
 }
@@ -2408,6 +2620,8 @@ body {
 
 .tpl-minimal-light .service-item-card__badge,
 .tpl-monochrome-ink .service-item-card__badge,
+.tpl-rose-velvet .service-item-card__badge,
+.tpl-terra-craft .service-item-card__badge,
 .mode-light .service-item-card__badge {
   color: var(--accent);
 }
@@ -2507,7 +2721,7 @@ body {
   outline-offset: 2px;
 }
 
-:is(.tpl-minimal-light, .tpl-monochrome-ink, .mode-light)
+:is(.tpl-minimal-light, .tpl-monochrome-ink, .tpl-rose-velvet, .tpl-terra-craft, .mode-light)
   :is(
     .btn-primary,
     .btn-qr,

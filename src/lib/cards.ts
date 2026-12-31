@@ -6,7 +6,10 @@ export type CardTemplate =
   | 'corporate-pro'
   | 'emerald-glass'
   | 'sunset-gradient'
-  | 'monochrome-ink';
+  | 'monochrome-ink'
+  | 'rose-velvet'
+  | 'steel-forge'
+  | 'terra-craft';
 
 export interface TemplateOption {
   id: CardTemplate;
@@ -79,6 +82,36 @@ export const TEMPLATES: TemplateOption[] = [
     accent: '#18181b',
     accent2: '#52525b',
     accent3: '#09090b',
+  },
+  {
+    id: 'rose-velvet',
+    name: 'Bloom',
+    description: 'Editorial femenino en rosa empolvado, perla y burdeos',
+    defaultMode: 'light',
+    previewBg: 'linear-gradient(135deg, #fff5f7 0%, #f5dde4 100%)',
+    accent: '#d45079',
+    accent2: '#e7a4b5',
+    accent3: '#8f2d56',
+  },
+  {
+    id: 'steel-forge',
+    name: 'Forge',
+    description: 'Industrial de construcción en grafito, acero y amarillo obra',
+    defaultMode: 'dark',
+    previewBg: 'linear-gradient(135deg, #17181c 0%, #2a2d33 100%)',
+    accent: '#eab308',
+    accent2: '#facc15',
+    accent3: '#a16207',
+  },
+  {
+    id: 'terra-craft',
+    name: 'Terra',
+    description: 'Estilo artesanal en lino crudo, terracota y barro cocido',
+    defaultMode: 'light',
+    previewBg: 'linear-gradient(135deg, #f3ece1 0%, #e1cfba 100%)',
+    accent: '#b45a3c',
+    accent2: '#c97b5d',
+    accent3: '#6e3422',
   },
 ];
 

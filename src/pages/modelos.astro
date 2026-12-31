@@ -36,6 +36,21 @@ const MODEL_EXTRAS: Record<
     bestFor: ['Arquitectura', 'Fotografía', 'Moda', 'Portafolios creativos'],
     styleNote: 'Cero distracciones de color: toda la atención va a tu nombre, foto y contacto.',
   },
+  'rose-velvet': {
+    tagline: 'Estética femenina en rosa empolvado, perla y acentos burdeos suaves.',
+    bestFor: ['Estética y belleza', 'Nail & lash studios', 'Nutrición', 'Emprendimientos femeninos'],
+    styleNote: 'Radios amplios, luz delicada y contraste burdeos pensado para una lectura cálida y elegante.',
+  },
+  'steel-forge': {
+    tagline: 'Diseño industrial de construcción en grafito, acero y franja superior amarillo obra.',
+    bestFor: ['Construcción', 'Ingeniería', 'Maestranza', 'Servicios técnicos'],
+    styleNote: 'Avatar cuadrado y bordes arquitectónicos firmes que transmiten solidez y confianza en terreno.',
+  },
+  'terra-craft': {
+    tagline: 'Acabado artesanal sobre papel lino crudo con tonos terracota y barro cocido.',
+    bestFor: ['Artesanía y cerámica', 'Talleres creativos', 'Repostería', 'Diseño sustentable'],
+    styleNote: 'Doble marco sutil y paleta orgánica hecha para marcas con identidad cálida y hecha a mano.',
+  },
 };
 
 const SHARED_FEATURES = [
@@ -52,7 +67,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 
 <SiteLayout
   title="Modelos y Demos · VUC.cl"
-  description="Explora las 6 plantillas profesionales de tarjetas digitales VUC.cl en proporción real 9:16. Toca cualquier modelo para ver sus detalles, demo en vivo y cotizar."
+  description="Explora las 9 plantillas profesionales de tarjetas digitales VUC.cl en proporción real 9:16. Toca cualquier modelo para ver sus detalles, demo en vivo y cotizar."
   activeNav="modelos"
 >
   <section class="site-container">
@@ -101,12 +116,12 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
             aria-label={`Ver detalles y demo de la plantilla ${tpl.name}`}
             aria-haspopup="dialog"
           >
-            <div class="model-card-916__screen" style={`background: ${tpl.previewBg};`}>
+            <div class={`model-card-916__screen ${tpl.id === 'steel-forge' ? 'model-card-916__screen--forge' : ''} ${tpl.id === 'terra-craft' ? 'model-card-916__screen--terra' : ''}`} style={`background: ${tpl.previewBg};`}>
               <div class="model-card-916__notch" aria-hidden="true"></div>
 
               <div class="model-card-916__inner">
                 <div
-                  class={`deck-card__avatar ${tpl.id === 'corporate-pro' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
+                  class={`deck-card__avatar ${tpl.id === 'corporate-pro' || tpl.id === 'steel-forge' ? 'deck-card__avatar--square' : ''} ${tpl.id === 'monochrome-ink' ? 'deck-card__avatar--ink' : ''}`}
                   style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
                 >
                   <span
@@ -163,7 +178,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
                 <div class="deck-card__actions" aria-hidden="true">
                   <span
                     class="deck-card__primary"
-                    style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});`}
+                    style={`background: linear-gradient(135deg, ${tpl.accent}, ${tpl.accent3});${tpl.id === 'steel-forge' ? ' color: #18181b;' : ''}`}
                   >
                     <i class="fas fa-address-card"></i>
                     <span>Guardar</span>

@@ -43,18 +43,100 @@ const baseOrigin = Astro.url;
 const publicUrl = new URL(`/demo/${tpl.id}`, baseOrigin).toString();
 const currentYear = getDynamicBrandYear();
 
+const DEMO_PERSONAS: Record<
+  string,
+  {
+    firstName: string;
+    lastName: string;
+    initials: string;
+    role: string;
+    company: string;
+    bio: string;
+    tags: string[];
+    email: string;
+    website: string;
+    avatarShape?: 'circle' | 'square';
+    schedule: string;
+    servicesTitle: string;
+    services: { name: string; icon: string; badge: string }[];
+  }
+> = {
+  'rose-velvet': {
+    firstName: 'Valentina',
+    lastName: 'Muñoz',
+    initials: 'VM',
+    role: 'Estética & Bienestar',
+    company: 'Estudio Bloom',
+    bio: 'Cuidado facial, manicure y experiencias de autocuidado pensadas con calma y detalle.',
+    tags: ['Estética', 'Facial', 'Bienestar', 'Agenda'],
+    email: 'hola@estudiobloom.cl',
+    website: 'estudiobloom.cl',
+    schedule: 'Mar a Sáb · 10:00–19:30 · Providencia',
+    servicesTitle: 'Nuestros Tratamientos',
+    services: [
+      { name: 'Limpieza Facial Profunda', icon: 'fa-heart-pulse', badge: '60 min' },
+      { name: 'Manicure & Diseño Gel', icon: 'fa-wand-magic-sparkles', badge: 'Agenda' },
+      { name: 'Ritual Spa & Masaje', icon: 'fa-calendar-check', badge: 'Sesión' },
+      { name: 'Gift Card Personalizada', icon: 'fa-store', badge: 'Regalo' },
+    ],
+  },
+  'steel-forge': {
+    firstName: 'Cristián',
+    lastName: 'Vega',
+    initials: 'CV',
+    role: 'Obras & Construcción',
+    company: 'Vega Ingeniería',
+    bio: 'Remodelaciones, obras civiles y mantención industrial con presupuestos claros y en plazo.',
+    tags: ['Construcción', 'Obras', 'Presupuestos', 'Terreno'],
+    email: 'proyectos@vegaobras.cl',
+    website: 'vegaobras.cl',
+    avatarShape: 'square',
+    schedule: 'Lun a Vie · 08:00–18:00 · Visitas a Terreno',
+    servicesTitle: 'Servicios de Obra',
+    services: [
+      { name: 'Visita Técnica y Cubicación', icon: 'fa-clipboard-check', badge: 'Evaluación' },
+      { name: 'Remodelaciones y Ampliaciones', icon: 'fa-screwdriver-wrench', badge: 'Obras' },
+      { name: 'Instalaciones y Mantención', icon: 'fa-gears', badge: 'Empresas' },
+      { name: 'Atención de Urgencias', icon: 'fa-bolt', badge: '24 hrs' },
+    ],
+  },
+  'terra-craft': {
+    firstName: 'Sofía',
+    lastName: 'Herrera',
+    initials: 'SH',
+    role: 'Cerámica & Hecho a Mano',
+    company: 'Taller Raíz',
+    bio: 'Piezas utilitarias en gres y pedidos personalizados hechos a mano en pequeños lotes.',
+    tags: ['Artesanía', 'Cerámica', 'Pedidos', 'Talleres'],
+    email: 'taller@tallerraiz.cl',
+    website: 'tallerraiz.cl',
+    schedule: 'Mié a Dom · 11:00–18:30 · Taller & Online',
+    servicesTitle: 'Catálogo & Talleres',
+    services: [
+      { name: 'Vajilla y Piezas a Pedido', icon: 'fa-store', badge: 'Artesanal' },
+      { name: 'Taller Inicial de Torno', icon: 'fa-calendar-check', badge: 'Cupos' },
+      { name: 'Regalos Corporativos', icon: 'fa-briefcase', badge: 'Lotes' },
+      { name: 'Restauración y Asesoría', icon: 'fa-wand-magic-sparkles', badge: 'Consulta' },
+    ],
+  },
+};
+
+const persona = DEMO_PERSONAS[tpl.id];
+
 const demoCard: CardRecord = {
   id: 0,
   slug: `demo-${tpl.id}`,
   template: tpl.id as CardTemplate,
-  firstName: 'Camila',
-  lastName: 'Rojas',
-  initials: 'CR',
+  firstName: persona?.firstName ?? 'Camila',
+  lastName: persona?.lastName ?? 'Rojas',
+  initials: persona?.initials ?? 'CR',
   avatarUrl: '',
-  role: 'Consultora de Servicios',
-  company: 'Soluciones Pro',
-  bio: 'Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.',
-  tags: ['Asesoría', 'Proyectos', 'Soporte', 'Cotizaciones'],
+  role: persona?.role ?? 'Consultora de Servicios',
+  company: persona?.company ?? 'Soluciones Pro',
+  bio:
+    persona?.bio ??
+    'Soluciones a medida, asesoría directa y gestión integral para empresas y particulares.',
+  tags: persona?.tags ?? ['Asesoría', 'Proyectos', 'Soporte', 'Cotizaciones'],
   theme: {
     accent: tpl.accent,
     accent2: tpl.accent2,
@@ -71,13 +153,13 @@ const demoCard: CardRecord = {
     {
       type: 'email',
       label: 'Correo Comercial',
-      value: 'contacto@solucionespro.cl',
+      value: persona?.email ?? 'contacto@solucionespro.cl',
       action: 'copy',
     },
     {
       type: 'website',
       label: 'Sitio Web',
-      value: 'solucionespro.cl',
+      value: persona?.website ?? 'solucionespro.cl',
       href: '/',
       action: 'link',
     },
@@ -89,25 +171,26 @@ const demoCard: CardRecord = {
   ],
   vcard: {
     phone: '+56 9 8765 4321',
-    email: 'contacto@solucionespro.cl',
-    organization: 'Soluciones Pro',
-    title: 'Consultora de Servicios',
+    email: persona?.email ?? 'contacto@solucionespro.cl',
+    organization: persona?.company ?? 'Soluciones Pro',
+    title: persona?.role ?? 'Consultora de Servicios',
     website: publicUrl,
-    schedule: 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno',
+    avatarShape: persona?.avatarShape ?? 'circle',
+    schedule: persona?.schedule ?? 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno',
     leadExchange: true,
     bank: {
-      holderName: 'Camila Rojas · Soluciones Pro',
+      holderName: `${persona?.firstName ?? 'Camila'} ${persona?.lastName ?? 'Rojas'} · ${persona?.company ?? 'Soluciones Pro'}`,
       rut: '18.452.910-K',
       bankName: 'Banco de Chile',
       accountType: 'Cuenta Corriente',
       accountNumber: '00-123-45678-90',
-      email: 'pagos@solucionespro.cl',
+      email: persona?.email ?? 'pagos@solucionespro.cl',
     },
     services: {
       buttonLabel: 'Ver catálogo de servicios',
-      title: 'Nuestros Servicios',
+      title: persona?.servicesTitle ?? 'Nuestros Servicios',
       intro: 'Marca uno o más para cotizar directo por WhatsApp.',
-      items: [
+      items: persona?.services ?? [
         {
           name: 'Diagnóstico y Asesoría Inicial',
           icon: 'fa-clipboard-check',
@@ -140,7 +223,7 @@ const demoCard: CardRecord = {
 ---
 
 <BaseLayout
-  title={`Camila Rojas · Demo ${tpl.name} · VUC.cl`}
+  title={`${demoCard.firstName} ${demoCard.lastName} · Demo ${tpl.name} · VUC.cl`}
   description={demoCard.bio}
   url={publicUrl}
   theme={demoCard.theme}
