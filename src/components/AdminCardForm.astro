@@ -21,7 +21,9 @@ const { card, submitLabel, error, requestId, autoSyncColors, initialPlan } = Ast
 const isNew = !card;
 const shouldAutoSyncColors = autoSyncColors ?? isNew;
 const activePlan = initialPlan || card?.vcard.plan || 'pro';
-const visibleAdminPlans = PRICING_PLANS.filter((p) => !p.hidden || p.id === activePlan);
+const visibleAdminPlans = PRICING_PLANS.filter(
+  (p) => !p.hidden || p.id === activePlan || p.id === 'gratis'
+);
 
 const DEFAULT_DEMO_SCHEDULE = 'Lun a Vie · 09:00–18:30 · Atención Online & Terreno';
 
@@ -135,7 +137,7 @@ const templateThemesJson = JSON.stringify(
         {visibleAdminPlans.map((p) => (
           <button
             type="button"
-            class={`plan-pill-btn ${p.id === 'start' ? 'plan-pill-btn--start' : ''} ${activePlan === p.id ? 'active' : ''}`}
+            class={`plan-pill-btn ${p.id === 'start' ? 'plan-pill-btn--start' : ''} ${p.id === 'gratis' ? 'plan-pill-btn--gratis' : ''} ${activePlan === p.id ? 'active' : ''}`}
             data-select-plan={p.id}
           >
             {p.name}
@@ -145,13 +147,15 @@ const templateThemesJson = JSON.stringify(
     </div>
 
     <div
-      class={`plan-gate-status ${activePlan === 'start' ? 'plan-gate-status--limited' : ''}`}
+      class={`plan-gate-status ${activePlan === 'start' ? 'plan-gate-status--limited' : activePlan === 'gratis' ? 'plan-gate-status--gratis' : ''}`}
       id="plan-gate-status"
     >
       <span id="plan-gate-status-text">
         {activePlan === 'start'
           ? 'Modo VUC Start: Horario, Reserva, Servicios, Transferencia y Enviar datos están bloqueados y no se mostrarán en la tarjeta pública.'
-          : 'Modo Pro+ activo: todas las secciones y herramientas están desbloqueadas.'}
+          : activePlan === 'gratis'
+            ? 'Modo VUC Gratis (Personal / Familia): todas las funciones Pro+ activas sin cobro ni impacto en el ARR.'
+            : 'Modo Pro+ activo: todas las secciones y herramientas están desbloqueadas.'}
       </span>
       <button
         type="button"
@@ -1174,6 +1178,7 @@ const templateThemesJson = JSON.stringify(
   const subPlanSelect = document.getElementById('sub_plan') as HTMLSelectElement | null;
 
   const PLAN_LABELS: Record<string, string> = {
+    gratis: 'VUC Gratis (Personal / Familia)',
     start: 'VUC Start',
     pro: 'VUC Pro',
     duo: 'Pack Dúo (2 Tarjetas)',
@@ -1183,6 +1188,7 @@ const templateThemesJson = JSON.stringify(
 
   function applyCardPlanState(nextPlan: string, syncSubPanel = true) {
     const isStart = nextPlan === 'start';
+    const isGratis = nextPlan === 'gratis';
     if (cardPlanInput) cardPlanInput.value = nextPlan;
 
     planPillButtons.forEach((btn) => {
@@ -1202,9 +1208,13 @@ const templateThemesJson = JSON.stringify(
 
     if (planGateStatus && planGateStatusText) {
       planGateStatus.classList.toggle('plan-gate-status--limited', isStart);
+      planGateStatus.classList.toggle('plan-gate-status--gratis', isGratis);
       if (isStart) {
         planGateStatusText.textContent =
           'Modo VUC Start: Horario, Reserva, Servicios, Transferencia y Enviar datos están bloqueados y no se mostrarán en la tarjeta pública.';
+      } else if (isGratis) {
+        planGateStatusText.textContent =
+          'Modo VUC Gratis (Personal / Familia): todas las funciones Pro+ activas sin cobro ni impacto en el ARR.';
       } else {
         const label = PLAN_LABELS[nextPlan] || 'VUC Pro';
         planGateStatusText.textContent = `Modo ${label}: todas las secciones y herramientas están desbloqueadas.`;

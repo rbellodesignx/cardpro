@@ -183,22 +183,42 @@ if (Astro.request.method === 'POST') {
             const effectivePlan = input.vcard.plan || reqRecord.plan || 'pro';
             const planMeta = PRICING_PLANS.find((p) => p.id === effectivePlan);
             const isOneTime = /\[Modalidad:\s*Pago\s+[uú]nico\]/i.test(reqRecord.notes ?? '');
+            const isFreePlan = effectivePlan === 'gratis';
+            const couponMatch = (reqRecord.notes ?? '').match(/\[Cupón:[^\]]*Total\s+\$([\d.]+)\]/i);
+            const couponTotal = couponMatch ? Number(couponMatch[1].replace(/\./g, '')) : NaN;
+            const resolvedAmount = isFreePlan
+              ? 0
+              : Number.isFinite(couponTotal) && couponTotal >= 0
+                ? couponTotal
+                : isOneTime
+                  ? (planMeta?.oneTimeTotalPrice ?? 44990)
+                  : (planMeta?.totalPrice ?? 29990);
             const todayIso = new Date().toISOString().slice(0, 10);
             const nextYear = new Date();
             nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
             await upsertSubscription(db, {
               cardId: newId,
               plan: effectivePlan,
-              status: 'pendiente',
-              billingCycle: isOneTime ? 'unico' : 'anual',
-              amountClp: isOneTime
-                ? (planMeta?.oneTimeTotalPrice ?? 44990)
-                : (planMeta?.totalPrice ?? 29990),
+              status: isFreePlan ? 'cortesia' : 'pendiente',
+              billingCycle: isFreePlan || isOneTime ? 'unico' : 'anual',
+              amountClp: resolvedAmount,
               startDate: todayIso,
-              renewalDate: isOneTime ? '' : nextYear.toISOString().slice(0, 10),
+              renewalDate: isFreePlan || isOneTime ? '' : nextYear.toISOString().slice(0, 10),
               notes: `Creada desde solicitud #${reqRecord.id} (${reqRecord.billingType}).`,
             });
           }
+        } else if (input.vcard.plan === 'gratis' && newId > 0) {
+          const todayIso = new Date().toISOString().slice(0, 10);
+          await upsertSubscription(db, {
+            cardId: newId,
+            plan: 'gratis',
+            status: 'cortesia',
+            billingCycle: 'unico',
+            amountClp: 0,
+            startDate: todayIso,
+            renewalDate: '',
+            notes: 'Tarjeta VUC Gratis (personal / amigos / familia).',
+          });
         }
 
         return Astro.redirect('/admin');

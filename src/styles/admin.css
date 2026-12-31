@@ -1036,6 +1036,12 @@ body {
   border-color: rgba(245, 158, 11, 0.5);
 }
 
+.plan-pill-btn--gratis.active {
+  background: rgba(139, 92, 246, 0.25);
+  color: #ddd6fe;
+  border-color: rgba(167, 139, 250, 0.55);
+}
+
 .plan-gate-status {
   display: flex;
   flex-wrap: wrap;
@@ -1054,6 +1060,12 @@ body {
   border-color: rgba(245, 158, 11, 0.42);
   background: rgba(245, 158, 11, 0.1);
   color: #fde68a;
+}
+
+.plan-gate-status--gratis {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(139, 92, 246, 0.12);
+  color: #ddd6fe;
 }
 
 .pro-lock-badge {

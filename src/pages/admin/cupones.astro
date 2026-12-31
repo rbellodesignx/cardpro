@@ -1,0 +1,357 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { isAuthenticated, verifySameOrigin } from '../../lib/auth';
+import { getDb } from '../../lib/cards';
+import {
+  createDiscountCode,
+  deleteDiscountCode,
+  formatDiscountLabel,
+  isDiscountExpired,
+  listDiscountCodes,
+  toggleDiscountCodeActive,
+  type DiscountType,
+} from '../../lib/discounts';
+import { countPendingRequests } from '../../lib/requests';
+import { PRICING_PLANS, VISIBLE_PRICING_PLANS } from '../../lib/site-data';
+
+if (!(await isAuthenticated(Astro.request, Astro.locals))) {
+  return Astro.redirect('/admin/login');
+}
+
+const db = getDb(Astro.locals);
+let feedback = '';
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  if (!verifySameOrigin(Astro.request)) {
+    return new Response('Solicitud inválida (CSRF)', { status: 403 });
+  }
+
+  try {
+    const form = await Astro.request.formData();
+    const action = String(form.get('action') ?? '');
+
+    if (action === 'create') {
+      const code = String(form.get('code') ?? '');
+      const discountType: DiscountType = form.get('discountType') === 'fixed' ? 'fixed' : 'percent';
+      const discountValue = Number(form.get('discountValue') ?? 0);
+      const appliesTo = String(form.get('appliesTo') ?? 'all');
+      const rawMaxUses = String(form.get('maxUses') ?? '').trim();
+      const maxUses = rawMaxUses ? Number(rawMaxUses) : null;
+      const expiresAt = String(form.get('expiresAt') ?? '').trim();
+      const note = String(form.get('note') ?? '').trim();
+
+      await createDiscountCode(db, {
+        code,
+        discountType,
+        discountValue,
+        appliesTo,
+        maxUses,
+        expiresAt,
+        isActive: true,
+        note,
+      });
+      feedback = 'Código de descuento creado y listo para compartir.';
+    } else if (action === 'toggle') {
+      const id = Number(form.get('id'));
+      const nextActive = form.get('nextActive') === '1';
+      if (Number.isFinite(id) && id > 0) {
+        await toggleDiscountCodeActive(db, id, nextActive);
+        feedback = nextActive ? 'Código activado.' : 'Código pausado.';
+      }
+    } else if (action === 'delete') {
+      const id = Number(form.get('id'));
+      if (Number.isFinite(id) && id > 0) {
+        await deleteDiscountCode(db, id);
+        feedback = 'Código eliminado.';
+      }
+    }
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'No se pudo procesar la acción.';
+  }
+}
+
+const [codes, pendingCount] = await Promise.all([
+  listDiscountCodes(db),
+  countPendingRequests(db),
+]);
+
+const planLabel = (id: string) => {
+  if (id === 'all') return 'Todos los planes';
+  return PRICING_PLANS.find((p) => p.id === id)?.name ?? id;
+};
+---
+
+<AdminLayout title="Cupones de Descuento" activeNav="cupones" pendingCount={pendingCount}>
+  <div class="admin-shell">
+    <div class="page-head">
+      <div>
+        <h1>Códigos de Descuento</h1>
+        <p>Crea cupones porcentuales o de monto fijo para enviar por privado o publicar en redes.</p>
+      </div>
+      <a class="btn btn--sm" href="/solicitar" target="_blank" rel="noopener">
+        Probar en /solicitar
+      </a>
+    </div>
+
+    {error && <div class="alert">{error}</div>}
+    {feedback && <div class="alert alert--success">{feedback}</div>}
+
+    <section class="panel" style="margin-bottom:22px;">
+      <div class="section-bar">
+        <h2>Crear nuevo código</h2>
+        <button type="button" class="btn btn--sm" id="gen-code-btn">
+          Generar código aleatorio
+        </button>
+      </div>
+
+      <form method="POST">
+        <input type="hidden" name="action" value="create" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="coupon_code">Código *</label>
+            <input
+              id="coupon_code"
+              name="code"
+              type="text"
+              required
+              maxlength="32"
+              placeholder="Ej: AMIGO50 o LANZAMIENTO20"
+              style="text-transform: uppercase;"
+            />
+          </div>
+
+          <div class="field">
+            <label for="coupon_type">Tipo de descuento</label>
+            <select id="coupon_type" name="discountType">
+              <option value="percent">Porcentaje (%)</option>
+              <option value="fixed">Monto fijo (CLP)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="coupon_value" id="coupon_value_label">Porcentaje (1–100) *</label>
+            <input
+              id="coupon_value"
+              name="discountValue"
+              type="number"
+              required
+              min="1"
+              max="100"
+              value="20"
+            />
+          </div>
+
+          <div class="field">
+            <label for="coupon_applies">Aplica a</label>
+            <select id="coupon_applies" name="appliesTo">
+              <option value="all">Todos los planes</option>
+              {VISIBLE_PRICING_PLANS.map((p) => (
+                <option value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="coupon_max">Límite de usos (opcional)</label>
+            <input
+              id="coupon_max"
+              name="maxUses"
+              type="number"
+              min="1"
+              placeholder="Vacío = ilimitado"
+            />
+          </div>
+
+          <div class="field">
+            <label for="coupon_expires">Vence el (opcional)</label>
+            <input id="coupon_expires" name="expiresAt" type="date" />
+          </div>
+
+          <div class="field field--full">
+            <label for="coupon_note">Nota interna (no visible al público)</label>
+            <input
+              id="coupon_note"
+              name="note"
+              type="text"
+              placeholder="Ej: Promo lanzamiento Instagram / Descuento amigos"
+            />
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button type="submit" class="btn btn--primary btn--sm">+ Crear código</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-bar">
+        <h2>Cupones creados ({codes.length})</h2>
+      </div>
+
+      {codes.length === 0 ? (
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Aún no tienes códigos de descuento. Crea el primero arriba.
+        </p>
+      ) : (
+        <div class="cards-grid">
+          {codes.map((c) => {
+            const expired = isDiscountExpired(c.expiresAt);
+            const exhausted = c.maxUses !== null && c.usesCount >= c.maxUses;
+            const statusClass = !c.isActive
+              ? 'pill--paused'
+              : expired || exhausted
+                ? 'status-badge--pendiente'
+                : 'pill--active';
+            const statusText = !c.isActive
+              ? 'Pausado'
+              : expired
+                ? 'Expirado'
+                : exhausted
+                  ? 'Agotado'
+                  : 'Activo';
+
+            return (
+              <div class="card-row">
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                    <strong style="font-size:16px; letter-spacing:0.06em; color:var(--accent-2);">
+                      {c.code}
+                    </strong>
+                    <span class="pill" style="font-weight:600; color:#fff;">
+                      {formatDiscountLabel(c)}
+                    </span>
+                    <span class={`pill ${statusClass}`}>{statusText}</span>
+                    <span class="pill">{planLabel(c.appliesTo)}</span>
+                  </div>
+                  <div class="card-row__meta">
+                    <span>
+                      Usos: <strong>{c.usesCount}</strong> / {c.maxUses ?? '∞'}
+                    </span>
+                    {c.expiresAt && (
+                      <>
+                        <span>·</span>
+                        <span>Vence: {c.expiresAt}</span>
+                      </>
+                    )}
+                    {c.note && (
+                      <>
+                        <span>·</span>
+                        <span>{c.note}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div class="card-row__controls">
+                  <button
+                    type="button"
+                    class="btn btn--sm copy-text-btn"
+                    data-copy={c.code}
+                  >
+                    Copiar código
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn--sm copy-link-btn"
+                    data-code={c.code}
+                  >
+                    Copiar link
+                  </button>
+                  <form method="POST">
+                    <input type="hidden" name="action" value="toggle" />
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="nextActive" value={c.isActive ? '0' : '1'} />
+                    <button type="submit" class="btn btn--sm">
+                      {c.isActive ? 'Pausar' : 'Activar'}
+                    </button>
+                  </form>
+                  <form
+                    method="POST"
+                    onsubmit="return confirm('¿Eliminar este código de descuento?');"
+                  >
+                    <input type="hidden" name="action" value="delete" />
+                    <input type="hidden" name="id" value={c.id} />
+                    <button type="submit" class="btn btn--danger btn--sm">Eliminar</button>
+                  </form>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  </div>
+</AdminLayout>
+
+<script>
+  const typeSelect = document.getElementById('coupon_type') as HTMLSelectElement | null;
+  const valInput = document.getElementById('coupon_value') as HTMLInputElement | null;
+  const valLabel = document.getElementById('coupon_value_label');
+  const codeInput = document.getElementById('coupon_code') as HTMLInputElement | null;
+  const genBtn = document.getElementById('gen-code-btn');
+
+  typeSelect?.addEventListener('change', () => {
+    const isFixed = typeSelect.value === 'fixed';
+    if (valLabel) {
+      valLabel.textContent = isFixed ? 'Descuento en CLP *' : 'Porcentaje (1–100) *';
+    }
+    if (valInput) {
+      if (isFixed) {
+        valInput.removeAttribute('max');
+        valInput.step = '100';
+        if (Number(valInput.value) <= 100) valInput.value = '5000';
+      } else {
+        valInput.max = '100';
+        valInput.step = '1';
+        if (Number(valInput.value) > 100) valInput.value = '20';
+      }
+    }
+  });
+
+  genBtn?.addEventListener('click', () => {
+    if (!codeInput) return;
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let suffix = '';
+    for (let i = 0; i < 6; i++) {
+      suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    codeInput.value = `VUC-${suffix}`;
+  });
+
+  function flashCopied(btn: HTMLButtonElement) {
+    const prev = btn.textContent;
+    btn.textContent = '¡Copiado!';
+    window.setTimeout(() => {
+      btn.textContent = prev;
+    }, 1500);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.copy-text-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copy ?? '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        flashCopied(btn);
+      } catch {
+        // Ignorar
+      }
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.copy-link-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.dataset.code ?? '';
+      if (!code) return;
+      const url = new URL(`/solicitar?cupon=${encodeURIComponent(code)}`, window.location.origin).toString();
+      try {
+        await navigator.clipboard.writeText(url);
+        flashCopied(btn);
+      } catch {
+        // Ignorar
+      }
+    });
+  });
+</script>

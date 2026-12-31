@@ -96,3 +96,17 @@ CREATE TABLE IF NOT EXISTS card_stats_daily (
   lead_submits INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (card_id, day)
 );
+
+CREATE TABLE IF NOT EXISTS discount_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  discount_type TEXT NOT NULL DEFAULT 'percent',
+  discount_value INTEGER NOT NULL DEFAULT 10,
+  applies_to TEXT NOT NULL DEFAULT 'all',
+  max_uses INTEGER,
+  uses_count INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

@@ -174,6 +174,29 @@ export const PRICING_PLANS: PricingPlan[] = [
     ],
     ctaLabel: 'Cotizar Empresas',
   },
+  {
+    id: 'gratis',
+    name: 'VUC Gratis',
+    badge: 'Uso interno',
+    hidden: true,
+    audience: 'Personal, amigos o familia',
+    billingLabel: 'Sin costo',
+    netPrice: 0,
+    ivaAmount: 0,
+    totalPrice: 0,
+    renewalNote: 'Tarjeta de cortesía · No suma al ARR',
+    oneTimeBillingLabel: 'Sin costo',
+    oneTimeNetPrice: 0,
+    oneTimeIvaAmount: 0,
+    oneTimeTotalPrice: 0,
+    oneTimeNote: 'Tarjeta de cortesía · Todas las funciones activas',
+    features: [
+      'Todas las funciones de VUC Pro desbloqueadas',
+      'Catálogo cotizable, transferencia, horario y leads',
+      'Uso exclusivo interno desde el panel admin',
+    ],
+    ctaLabel: 'Cortesía',
+  },
 ];
 
 export const VISIBLE_PRICING_PLANS = PRICING_PLANS.filter((plan) => !plan.hidden);

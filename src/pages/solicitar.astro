@@ -16,6 +16,8 @@ const selectedModalidad = queryModalidad === 'unico' ? 'unico' : 'anual';
 
 const queryModelo = Astro.url.searchParams.get('modelo') ?? 'lumen-dark';
 const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryModelo : 'lumen-dark';
+
+const queryCoupon = (Astro.url.searchParams.get('cupon') ?? '').trim().toUpperCase();
 ---
 
 <SiteLayout
@@ -154,6 +156,24 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
         </div>
 
         <div class="s-field s-field--full">
+          <label for="req-coupon">Código de descuento (opcional)</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input
+              id="req-coupon"
+              name="couponCode"
+              type="text"
+              value={queryCoupon}
+              placeholder="Ej: LANZAMIENTO20"
+              style="flex:1; min-width:180px; text-transform: uppercase;"
+            />
+            <button type="button" class="s-btn s-btn--sm" id="apply-coupon-btn">
+              Aplicar código
+            </button>
+          </div>
+          <small id="coupon-feedback" style="display:none; font-size:12px; margin-top:4px;"></small>
+        </div>
+
+        <div class="s-field s-field--full">
           <label for="req-notes">Servicios, horario, redes, transferencia o notas (opcional)</label>
           <textarea
             id="req-notes"
@@ -197,6 +217,61 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
   const slugPreview = document.getElementById('req-slug-preview');
   const modalidadSelect = document.getElementById('req-modalidad') as HTMLSelectElement | null;
   const planSelectEl = document.getElementById('req-plan') as HTMLSelectElement | null;
+  const couponInput = document.getElementById('req-coupon') as HTMLInputElement | null;
+  const applyCouponBtn = document.getElementById('apply-coupon-btn') as HTMLButtonElement | null;
+  const couponFeedback = document.getElementById('coupon-feedback');
+
+  function formatClpClient(val: number): string {
+    return `$${Math.round(val).toLocaleString('es-CL')}`;
+  }
+
+  async function validateCoupon() {
+    if (!couponInput || !couponFeedback) return;
+    const code = couponInput.value.trim().toUpperCase();
+    if (!code) {
+      couponFeedback.style.display = 'none';
+      return;
+    }
+
+    const plan = planSelectEl?.value || 'pro';
+    const modalidad = modalidadSelect?.value === 'unico' ? 'unico' : 'anual';
+
+    couponFeedback.style.display = 'block';
+    couponFeedback.style.color = 'var(--s-muted)';
+    couponFeedback.textContent = 'Validando código...';
+
+    try {
+      const res = await fetch(
+        `/api/discounts/validate?code=${encodeURIComponent(code)}&plan=${encodeURIComponent(plan)}&modalidad=${encodeURIComponent(modalidad)}`
+      );
+      const data = (await res.json()) as {
+        ok?: boolean;
+        code?: string;
+        label?: string;
+        originalPrice?: number;
+        discountAmount?: number;
+        finalPrice?: number;
+        error?: string;
+      };
+
+      if (res.ok && data.ok) {
+        couponInput.value = data.code || code;
+        couponFeedback.style.color = '#86efac';
+        couponFeedback.textContent = `Cupón ${data.code} (${data.label}) aplicado · Antes: ${formatClpClient(data.originalPrice ?? 0)} → Total estimado: ${formatClpClient(data.finalPrice ?? 0)} IVA incl.`;
+      } else {
+        couponFeedback.style.color = '#fca5a5';
+        couponFeedback.textContent = data.error || 'Código inválido o expirado.';
+      }
+    } catch {
+      couponFeedback.style.color = '#fca5a5';
+      couponFeedback.textContent = 'No se pudo validar el código en este momento.';
+    }
+  }
+
+  applyCouponBtn?.addEventListener('click', () => void validateCoupon());
+  planSelectEl?.addEventListener('change', () => {
+    if (couponInput?.value.trim()) void validateCoupon();
+  });
 
   modalidadSelect?.addEventListener('change', () => {
     if (!planSelectEl) return;
@@ -205,7 +280,12 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
       const label = isOneTime ? opt.dataset.onetimeLabel : opt.dataset.annualLabel;
       if (label) opt.textContent = label;
     });
+    if (couponInput?.value.trim()) void validateCoupon();
   });
+
+  if (couponInput?.value.trim()) {
+    void validateCoupon();
+  }
 
   function toSlug(val: string): string {
     return val
@@ -281,7 +361,12 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
         body: formData,
       });
 
-      const payload = (await res.json()) as { ok?: boolean; id?: number; error?: string };
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        id?: number;
+        error?: string;
+        coupon?: { code: string; label: string; finalPrice: number } | null;
+      };
       if (!res.ok || !payload.ok) {
         showError(payload.error || 'No se pudo enviar la solicitud. Intenta nuevamente.');
         return;
@@ -298,6 +383,10 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
         `• Nombre: ${fullName}`,
         `• Cargo: ${role}`,
         `• Plan: ${planLabel}`,
+        `• Modalidad: ${modalidadLabel}`,
+        payload.coupon
+          ? `• Cupón aplicado: ${payload.coupon.code} (${payload.coupon.label}) → Total: ${formatClpClient(payload.coupon.finalPrice)}`
+          : '',
         `• Plantilla: ${tplLabel}`,
         slugInput?.value ? `• Enlace deseado: vuc.cl/${toSlug(slugInput.value)}` : '',
         'Te adjunto mi foto/logo a continuación 👇',

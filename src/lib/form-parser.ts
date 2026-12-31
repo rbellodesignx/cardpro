@@ -154,7 +154,7 @@ export function parseCardForm(form: FormData): CardInput {
   }
 
   const rawPlan = str(form, 'cardPlan', 'pro');
-  const validPlanIds = ['start', 'pro', 'duo', 'comercio', 'empresas'];
+  const validPlanIds = ['gratis', 'start', 'pro', 'duo', 'comercio', 'empresas'];
   const plan = validPlanIds.includes(rawPlan) ? rawPlan : 'pro';
   const isStartPlan = plan === 'start';
 
