@@ -2,14 +2,17 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { getDb, TEMPLATES } from '../lib/cards';
 import { getSiteSettings } from '../lib/settings';
-import { formatClp, PRICING_PLANS } from '../lib/site-data';
+import { formatClp, VISIBLE_PRICING_PLANS } from '../lib/site-data';
 
 const db = getDb(Astro.locals);
 const settings = await getSiteSettings(db);
 const waDigits = settings.whatsappNumber.replace(/[^\d]/g, '');
 
 const queryPlan = Astro.url.searchParams.get('plan') ?? 'pro';
-const selectedPlan = PRICING_PLANS.some((p) => p.id === queryPlan) ? queryPlan : 'pro';
+const selectedPlan = VISIBLE_PRICING_PLANS.some((p) => p.id === queryPlan) ? queryPlan : 'pro';
+
+const queryModalidad = Astro.url.searchParams.get('modalidad') ?? 'anual';
+const selectedModalidad = queryModalidad === 'unico' ? 'unico' : 'anual';
 
 const queryModelo = Astro.url.searchParams.get('modelo') ?? 'lumen-dark';
 const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryModelo : 'lumen-dark';
@@ -71,11 +74,30 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
         <div class="s-field">
           <label for="req-plan">Plan seleccionado *</label>
           <select id="req-plan" name="plan" required>
-            {PRICING_PLANS.map((plan) => (
-              <option value={plan.id} selected={plan.id === selectedPlan}>
-                {plan.name} — {formatClp(plan.totalPrice)} ({plan.billingLabel})
+            {VISIBLE_PRICING_PLANS.map((plan) => (
+              <option
+                value={plan.id}
+                selected={plan.id === selectedPlan}
+                data-annual-label={`${plan.name} — ${formatClp(plan.totalPrice)} (${plan.billingLabel})`}
+                data-onetime-label={`${plan.name} — ${formatClp(plan.oneTimeTotalPrice)} (${plan.oneTimeBillingLabel})`}
+              >
+                {selectedModalidad === 'unico'
+                  ? `${plan.name} — ${formatClp(plan.oneTimeTotalPrice)} (${plan.oneTimeBillingLabel})`
+                  : `${plan.name} — ${formatClp(plan.totalPrice)} (${plan.billingLabel})`}
               </option>
             ))}
+          </select>
+        </div>
+
+        <div class="s-field">
+          <label for="req-modalidad">Modalidad de pago *</label>
+          <select id="req-modalidad" name="modalidad">
+            <option value="anual" selected={selectedModalidad === 'anual'}>
+              Pago anual (con cambios incluidos)
+            </option>
+            <option value="unico" selected={selectedModalidad === 'unico'}>
+              Pago único (sin renovación anual)
+            </option>
           </select>
         </div>
 
@@ -123,7 +145,7 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
           <input id="req-email" name="email" type="email" required autocomplete="email" placeholder="nombre@empresa.cl" />
         </div>
 
-        <div class="s-field s-field--full">
+        <div class="s-field">
           <label for="req-billing">Documento tributario</label>
           <select id="req-billing" name="billingType">
             <option value="boleta">Boleta electrónica</option>
@@ -173,6 +195,17 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
   const nameInput = document.getElementById('req-name') as HTMLInputElement | null;
   const slugInput = document.getElementById('req-slug') as HTMLInputElement | null;
   const slugPreview = document.getElementById('req-slug-preview');
+  const modalidadSelect = document.getElementById('req-modalidad') as HTMLSelectElement | null;
+  const planSelectEl = document.getElementById('req-plan') as HTMLSelectElement | null;
+
+  modalidadSelect?.addEventListener('change', () => {
+    if (!planSelectEl) return;
+    const isOneTime = modalidadSelect.value === 'unico';
+    Array.from(planSelectEl.options).forEach((opt) => {
+      const label = isOneTime ? opt.dataset.onetimeLabel : opt.dataset.annualLabel;
+      if (label) opt.textContent = label;
+    });
+  });
 
   function toSlug(val: string): string {
     return val
@@ -218,6 +251,14 @@ const selectedTemplate = TEMPLATES.some((t) => t.id === queryModelo) ? queryMode
     const phone = String(formData.get('phone') ?? '').trim();
     const email = String(formData.get('email') ?? '').trim();
     const consent = formData.get('consent') === 'on';
+    const modalidadLabel = formData.get('modalidad') === 'unico' ? 'Pago único' : 'Pago anual';
+    const existingNotes = String(formData.get('notes') ?? '').trim();
+    formData.set(
+      'notes',
+      existingNotes
+        ? `[Modalidad: ${modalidadLabel}] ${existingNotes}`
+        : `[Modalidad: ${modalidadLabel}]`
+    );
 
     if (!fullName || !role || !phone || !email) {
       showError('Por favor completa tu nombre, cargo, WhatsApp/teléfono y correo electrónico.');

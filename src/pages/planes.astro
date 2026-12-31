@@ -6,7 +6,7 @@ import {
   ADDONS_LIST,
   CHANGE_POLICY_ROWS,
   formatClp,
-  PRICING_PLANS,
+  VISIBLE_PRICING_PLANS,
 } from '../lib/site-data';
 
 const db = getDb(Astro.locals);
@@ -20,30 +20,30 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 ---
 
 <SiteLayout
-  title="Planes y Precios (IVA Incl. / Neto) · VUC.cl"
-  description="Conoce los planes 100% digitales de VUC.cl: Pago Único, VUC Pro Anual, Local con Kit QR + Reseñas Google y Plan Empresas con factura electrónica en Chile."
+  title="Planes y Precios (Anual / Pago Único) · VUC.cl"
+  description="Compara los planes 100% digitales de VUC.cl en modalidad Pago Anual o Pago Único: VUC Start, VUC Pro con servicios, Pack Dúo (2 tarjetas) y Plan Empresas."
   activeNav="planes"
 >
   <section class="site-container">
     <div class="s-page-hero">
-      <span class="s-eyebrow">Planes Chile · CLP</span>
+      <span class="s-eyebrow">Planes Chile · CLP · IVA incluido</span>
       <h1>Invierte una vez o crece con <span class="vuc-grad-text">VUC Pro</span></h1>
       <p>
-        Emitimos boleta y factura electrónica SII. Alterna la vista entre valores finales con IVA incluido o valores netos (+ IVA 19%) para empresas.
+        Todos los valores incluyen <strong>IVA (19%)</strong> y emitimos boleta o factura electrónica SII. Cambia entre <strong>Pago anual</strong> (con cambios incluidos) o <strong>Pago único</strong>.
       </p>
 
-      <div class="billing-switch" role="group" aria-label="Modo de visualización de impuestos">
-        <button type="button" class="billing-switch__btn active" data-tax-mode="gross">
-          Con IVA incluido (19%)
+      <div class="billing-switch" role="group" aria-label="Modalidad de pago">
+        <button type="button" class="billing-switch__btn active" data-billing-mode="annual">
+          Pago anual
         </button>
-        <button type="button" class="billing-switch__btn" data-tax-mode="net">
-          Valores Netos (+ IVA)
+        <button type="button" class="billing-switch__btn" data-billing-mode="onetime">
+          Pago único
         </button>
       </div>
     </div>
 
     <div class="s-grid-4" id="plans-grid">
-      {PRICING_PLANS.map((plan) => (
+      {VISIBLE_PRICING_PLANS.map((plan) => (
         <article
           id={plan.id}
           class={`s-panel plan-card ${plan.highlight ? 'plan-card--highlight' : ''}`}
@@ -56,20 +56,26 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
           <div class="plan-price">
             <span
               class="plan-price__amount"
-              data-gross={formatClp(plan.totalPrice)}
-              data-net={formatClp(plan.netPrice)}
+              data-annual={formatClp(plan.totalPrice)}
+              data-onetime={formatClp(plan.oneTimeTotalPrice)}
             >
               {formatClp(plan.totalPrice)}
             </span>
             <span
               class="plan-price__meta"
-              data-gross-meta={`${plan.billingLabel} · IVA incl.`}
-              data-net-meta={`${plan.billingLabel} + IVA (${formatClp(plan.ivaAmount)})`}
+              data-annual-meta={`${plan.billingLabel} · IVA incl.`}
+              data-onetime-meta={`${plan.oneTimeBillingLabel} · IVA incl.`}
             >
               {plan.billingLabel} · IVA incl.
             </span>
           </div>
-          {plan.renewalNote && <p class="plan-price__note">{plan.renewalNote}</p>}
+          <p
+            class="plan-price__note"
+            data-annual-note={plan.renewalNote ?? ''}
+            data-onetime-note={plan.oneTimeNote ?? ''}
+          >
+            {plan.renewalNote ?? ''}
+          </p>
           <ul class="plan-features">
             {plan.features.map((feat) => (
               <li>
@@ -79,7 +85,8 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
             ))}
           </ul>
           <a
-            href={plan.id === 'empresas' ? empresaWaHref : `/solicitar?plan=${plan.id}`}
+            href={plan.id === 'empresas' ? empresaWaHref : `/solicitar?plan=${plan.id}&modalidad=anual`}
+            data-plan-cta={plan.id === 'empresas' ? undefined : `/solicitar?plan=${plan.id}`}
             target={plan.id === 'empresas' ? '_blank' : undefined}
             rel={plan.id === 'empresas' ? 'noopener noreferrer' : undefined}
             class={`s-btn s-btn--full ${plan.highlight ? 's-btn--primary' : ''}`}
@@ -96,7 +103,7 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
     <div class="s-section-head">
       <span class="s-eyebrow">Servicios adicionales</span>
       <h2>Add-ons y dominio propio</h2>
-      <p>Personaliza tu tarjeta o agrega tu propio dominio cuando lo necesites.</p>
+      <p>Personaliza tu tarjeta, suma tu QR imprimible o conecta tu propio dominio cuando lo necesites.</p>
     </div>
 
     <div class="s-table-wrap">
@@ -140,8 +147,8 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
         <thead>
           <tr>
             <th>Tipo de solicitud</th>
-            <th>Start (Pago único)</th>
-            <th>Pro (Anual)</th>
+            <th>Pago único</th>
+            <th>Pago anual</th>
             <th>Empresas</th>
           </tr>
         </thead>
@@ -177,22 +184,33 @@ Astro.response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
 </SiteLayout>
 
 <script>
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tax-mode]'));
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-billing-mode]'));
   const amounts = Array.from(document.querySelectorAll<HTMLElement>('.plan-price__amount'));
   const metas = Array.from(document.querySelectorAll<HTMLElement>('.plan-price__meta'));
+  const notes = Array.from(document.querySelectorAll<HTMLElement>('.plan-price__note'));
+  const ctas = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-plan-cta]'));
 
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const mode = btn.dataset.taxMode === 'net' ? 'net' : 'gross';
+      const mode = btn.dataset.billingMode === 'onetime' ? 'onetime' : 'annual';
       buttons.forEach((b) => b.classList.toggle('active', b === btn));
 
       amounts.forEach((el) => {
-        const nextVal = mode === 'net' ? el.dataset.net : el.dataset.gross;
+        const nextVal = mode === 'onetime' ? el.dataset.onetime : el.dataset.annual;
         if (nextVal) el.textContent = nextVal;
       });
       metas.forEach((el) => {
-        const nextMeta = mode === 'net' ? el.dataset.netMeta : el.dataset.grossMeta;
+        const nextMeta = mode === 'onetime' ? el.dataset.onetimeMeta : el.dataset.annualMeta;
         if (nextMeta) el.textContent = nextMeta;
+      });
+      notes.forEach((el) => {
+        const nextNote = mode === 'onetime' ? el.dataset.onetimeNote : el.dataset.annualNote;
+        el.textContent = nextNote ?? '';
+      });
+      ctas.forEach((link) => {
+        const base = link.dataset.planCta;
+        if (!base) return;
+        link.href = `${base}&modalidad=${mode === 'onetime' ? 'unico' : 'anual'}`;
       });
     });
   });

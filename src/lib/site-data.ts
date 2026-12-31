@@ -3,12 +3,18 @@ export interface PricingPlan {
   name: string;
   badge?: string;
   highlight?: boolean;
+  hidden?: boolean;
   audience: string;
   billingLabel: string;
   netPrice: number;
   ivaAmount: number;
   totalPrice: number;
   renewalNote?: string;
+  oneTimeBillingLabel: string;
+  oneTimeNetPrice: number;
+  oneTimeIvaAmount: number;
+  oneTimeTotalPrice: number;
+  oneTimeNote?: string;
   features: string[];
   ctaLabel: string;
 }
@@ -50,11 +56,16 @@ export const PRICING_PLANS: PricingPlan[] = [
     id: 'start',
     name: 'VUC Start',
     audience: 'Digital básica',
-    billingLabel: 'Pago único',
-    netPrice: 16798,
-    ivaAmount: 3192,
-    totalPrice: 19990,
-    renewalNote: 'Sin mensualidad · Cambios aparte ($4.990 c/u)',
+    billingLabel: 'Pago anual',
+    netPrice: 12597,
+    ivaAmount: 2393,
+    totalPrice: 14990,
+    renewalNote: 'Equivale a $1.249 / mes · Incluye cambios de datos',
+    oneTimeBillingLabel: 'Pago único',
+    oneTimeNetPrice: 16798,
+    oneTimeIvaAmount: 3192,
+    oneTimeTotalPrice: 19990,
+    oneTimeNote: 'Sin renovación · Cambios aparte ($4.990 c/u)',
     features: [
       'Enlace corto vuc.cl/tu-nombre',
       '1 plantilla a elección (modo claro/oscuro)',
@@ -69,32 +80,67 @@ export const PRICING_PLANS: PricingPlan[] = [
     name: 'VUC Pro',
     badge: 'Más elegido',
     highlight: true,
-    audience: 'Profesionales y freelancers',
+    audience: 'Profesionales con servicios',
     billingLabel: 'Pago anual',
-    netPrice: 16798,
-    ivaAmount: 3192,
-    totalPrice: 19990,
-    renewalNote: 'Equivale a $1.666 / mes · IVA incluido',
+    netPrice: 21000,
+    ivaAmount: 3990,
+    totalPrice: 24990,
+    renewalNote: 'Equivale a $2.083 / mes · Cambios incluidos',
+    oneTimeBillingLabel: 'Pago único',
+    oneTimeNetPrice: 29403,
+    oneTimeIvaAmount: 5587,
+    oneTimeTotalPrice: 34990,
+    oneTimeNote: 'Sin renovación · Cambios aparte ($4.990 c/u)',
     features: [
       'Todo lo incluido en VUC Start',
       'Catálogo de servicios cotizable en WhatsApp',
       'Modal de Datos de Transferencia copiable',
       'Botón "Enviar datos" (captura de clientes)',
       'Horario, link de reserva y cambios incluidos',
-      '1 cambio de plantilla al año sin costo',
+      '1 cambio de plantilla al año en plan anual',
     ],
     ctaLabel: 'Pedir VUC Pro',
+  },
+  {
+    id: 'duo',
+    name: 'Pack Dúo (2 Tarjetas)',
+    badge: 'Oferta 2×',
+    audience: 'Socios, pareja o 2 marcas',
+    billingLabel: 'Pago anual (2 tarjetas)',
+    netPrice: 33605,
+    ivaAmount: 6385,
+    totalPrice: 39990,
+    renewalNote: 'Ahorras $9.990 vs. 2 VUC Pro ($19.995 c/u)',
+    oneTimeBillingLabel: 'Pago único (2 tarjetas)',
+    oneTimeNetPrice: 46210,
+    oneTimeIvaAmount: 8780,
+    oneTimeTotalPrice: 54990,
+    oneTimeNote: 'Ahorras $14.990 vs. 2 VUC Pro ($27.495 c/u)',
+    features: [
+      '2 tarjetas VUC Pro completas e independientes',
+      '2 enlaces cortos distintos bajo vuc.cl',
+      'Cada tarjeta puede usar su propia plantilla y marca',
+      'Catálogo cotizable, transferencia y captura de datos',
+      'Ideal para socios, emprendimientos o 2 diseños',
+    ],
+    ctaLabel: 'Pedir Pack Dúo',
   },
   {
     id: 'comercio',
     name: 'VUC Local & Reseñas',
     badge: 'Local + QR',
+    hidden: true,
     audience: 'Locales, clínicas y cafés',
     billingLabel: 'Pago anual',
     netPrice: 25202,
     ivaAmount: 4788,
     totalPrice: 29990,
     renewalNote: 'Equivale a $2.499 / mes · 100% digital (sin impresión)',
+    oneTimeBillingLabel: 'Pago único',
+    oneTimeNetPrice: 33605,
+    oneTimeIvaAmount: 6385,
+    oneTimeTotalPrice: 39990,
+    oneTimeNote: 'Sin renovación · Cambios aparte ($4.990 c/u)',
     features: [
       'Todo lo incluido en VUC Pro',
       'Kit QR personalizado listo para imprimir (PDF / SVG / PNG)',
@@ -114,6 +160,11 @@ export const PRICING_PLANS: PricingPlan[] = [
     ivaAmount: 2872,
     totalPrice: 17990,
     renewalNote: '20+ usuarios: $13.990/u/año IVA incl. · Factura SII',
+    oneTimeBillingLabel: 'Por usuario (único)',
+    oneTimeNetPrice: 25202,
+    oneTimeIvaAmount: 4788,
+    oneTimeTotalPrice: 29990,
+    oneTimeNote: 'Desde 5 usuarios · Factura electrónica SII',
     features: [
       'Diseño maestro alineado a la marca corporativa',
       'Subdominio empresa.vuc.cl/nombre incluido',
@@ -124,6 +175,8 @@ export const PRICING_PLANS: PricingPlan[] = [
     ctaLabel: 'Cotizar Empresas',
   },
 ];
+
+export const VISIBLE_PRICING_PLANS = PRICING_PLANS.filter((plan) => !plan.hidden);
 
 export const ADDONS_LIST: AddonItem[] = [
   {

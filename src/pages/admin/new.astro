@@ -181,7 +181,7 @@ if (Astro.request.method === 'POST') {
           if (reqRecord) {
             await updateCardRequestStatus(db, requestId, 'completada');
             const planMeta = PRICING_PLANS.find((p) => p.id === reqRecord.plan);
-            const isOneTime = reqRecord.plan === 'start';
+            const isOneTime = /\[Modalidad:\s*Pago\s+[uú]nico\]/i.test(reqRecord.notes ?? '');
             const todayIso = new Date().toISOString().slice(0, 10);
             const nextYear = new Date();
             nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
@@ -190,7 +190,9 @@ if (Astro.request.method === 'POST') {
               plan: reqRecord.plan || 'pro',
               status: 'pendiente',
               billingCycle: isOneTime ? 'unico' : 'anual',
-              amountClp: planMeta?.totalPrice ?? 19990,
+              amountClp: isOneTime
+                ? (planMeta?.oneTimeTotalPrice ?? 34990)
+                : (planMeta?.totalPrice ?? 24990),
               startDate: todayIso,
               renewalDate: isOneTime ? '' : nextYear.toISOString().slice(0, 10),
               notes: `Creada desde solicitud #${reqRecord.id} (${reqRecord.billingType}).`,
